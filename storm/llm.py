@@ -30,7 +30,7 @@ def _get_client():
 
 
 def model_name() -> str:
-    return os.getenv("GEMINI_MODEL", "").strip() or "gemini-2.5-flash"
+    return os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.8-flash"
 
 
 def call_json(prompt: str, schema: dict, cache_key: str | None = None) -> dict:

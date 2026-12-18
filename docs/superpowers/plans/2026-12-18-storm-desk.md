@@ -17,7 +17,7 @@
 - Knots × 1.15, rounded to an integer. Hail: quarter 1.00, golf ball 1.75, baseball 2.75 (plus the NWS table in the spec). Highest value wins.
 - 0 injuries or deaths only when the quote negates that casualty type. `property_damage_usd` only from a stated `$` amount.
 - No model arithmetic; aggregates run over *all* matching records and report coverage.
-- Never use NOAA coded figures. `GEMINI_API_KEY` only in `.env` (git-ignored). Model id comes from `GEMINI_MODEL` (default `gemini-2.5-flash`).
+- Never use NOAA coded figures. `GEMINI_API_KEY` only in `.env` (git-ignored). Model id comes from `GEMINI_MODEL` (default `gemini-3.8-flash`).
 - `PLAN.md` is 10–20 lines and committed before any code. Every prompt given to the coding agent is appended to `agent_prompts.md`.
 - One command starts the app: `./run.sh`.
 
@@ -54,7 +54,7 @@ records.jsonl, overrides.json (committed outputs)
 
 **Files:** Create `.gitignore`, `.env.example`, `requirements.txt`, `PLAN.md`; fill `agent_prompts.md`.
 
-- [ ] **Step 1:** `git init`. `.gitignore`: `.env`, `cache/`, `__pycache__/`, `.venv/`, `.pytest_cache/`. `.env.example`: `GEMINI_API_KEY=` and `GEMINI_MODEL=gemini-2.5-flash`. `requirements.txt` lists the Tech Stack packages.
+- [ ] **Step 1:** `git init`. `.gitignore`: `.env`, `cache/`, `__pycache__/`, `.venv/`, `.pytest_cache/`. `.env.example`: `GEMINI_API_KEY=` and `GEMINI_MODEL=gemini-3.8-flash`. `requirements.txt` lists the Tech Stack packages.
 - [ ] **Step 2:** Write `PLAN.md` exactly as below. It is 15 lines, within the 10–20 limit. Per the user, there are no per-step times; the plan is laid out for execution.
 
 ```markdown
