@@ -42,6 +42,13 @@ Model settings live in `.env`: `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI
 
 None yet.
 
+## Evaluation
+
+`.venv/bin/python -m storm.evaluate` writes `eval/results.md`:
+
+- **Records:** `records.jsonl` scored against 26 hand-checked reports in `eval/gold_records.json` (values read from the report text, not from the model). Per field: correct, wrong, missed, extra. No model calls.
+- **Questions:** each question in `eval/questions.json` has a hand-written plan. The model's plan and the hand-written one run through the same Python code and must give the same answer and reports. One request per new question, none once its plan is cached.
+
 ## What doesn't work yet
 
 - To be filled in after the full extraction run and review.

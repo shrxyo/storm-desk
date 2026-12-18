@@ -45,3 +45,9 @@ Prompts given to the coding agent (Claude Code), in order.
 ## 10. Query rate limits
 
 > Can you implement options 1 and 2? (Give questions their own Groq model, gpt-oss-20b, and cache each question's plan so repeats cost no request.)
+
+## 11. Evaluation
+
+> is there any validation or evaluation phase in our architecture?
+
+> yes! (build the hand-checked record set and the example-question check)
