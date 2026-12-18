@@ -1,1 +1,207 @@
-<!DOCTYPE html><title>Storm Desk</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storm Desk</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink:#1f2933; --muted:#616e7c; --line:#d9e2ec; --bg:#f5f7fa; --accent:#1c5d99; --warn:#9a5b00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
+  h1 { margin:0; font-size:28px; }
+  .sub { color:var(--muted); margin:2px 0 20px; }
+  form { display:flex; gap:8px; }
+  input[type=text] { flex:1; font-size:18px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; }
+  button { font-size:16px; padding:10px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 24px; }
+  .chip { background:#fff; color:var(--accent); border:1px solid var(--line); font-size:14px; padding:6px 12px; border-radius:999px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:20px; }
+  .answer { font-size:20px; margin:4px 0 0; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }
+  .tag.unsupported, .tag.error { color:var(--warn); }
+  h2 { font-size:18px; margin:0 0 10px; }
+  .sources li { margin:6px 0; }
+  .linkish { background:none; border:none; color:var(--accent); padding:0; font:inherit; font-weight:600; cursor:pointer; text-decoration:underline; }
+  q { font-style:italic; }
+  details { margin-top:12px; color:var(--muted); font-size:14px; }
+  #map { height:380px; border-radius:8px; }
+  .note { color:var(--muted); font-size:14px; margin:8px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--bg); position:sticky; top:0; }
+  td.num { text-align:right; white-space:nowrap; }
+  tbody tr { cursor:pointer; } tbody tr:hover { background:#eef4fb; }
+  .tablewrap { max-height:520px; overflow:auto; }
+  .overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:center; justify-content:center; z-index:1000; padding:20px; }
+  .modal { background:#fff; border-radius:10px; max-width:760px; width:100%; max-height:85vh; overflow:auto; padding:22px 24px; }
+  .modal .meta { color:var(--muted); font-size:14px; }
+  .modal p.text { white-space:pre-wrap; }
+  mark { background:#ffe58f; padding:0 2px; }
+  .facts { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; font-size:14px; }
+  .facts dt { color:var(--muted); }
+  .facts dd { margin:0; }
+  .spinner { color:var(--muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import React, { useEffect, useRef, useState } from "https://esm.sh/react@18.3.1";
+import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
+import htm from "https://esm.sh/htm@3.1.1";
+import L from "https://esm.sh/leaflet@1.9.4";
+const html = htm.bind(React.createElement);
+
+const EXAMPLES = [
+  "Show me storms that damaged schools",
+  "What was the total property damage from tornadoes?",
+  "Where was the biggest hail?",
+  "How much did insurers pay out in claims?",
+];
+const FIELD_NAMES = {
+  event_type: "Event type", deaths: "Deaths", injuries: "Injuries", property_damage_usd: "Property damage",
+  hail_size_in: "Hail size", wind_speed_mph: "Wind speed", tornado_rating: "Tornado rating",
+};
+const money = v => v == null ? "—" : "$" + Math.round(v).toLocaleString();
+const num = (v, unit) => v == null ? "—" : `${v}${unit}`;
+const show = (k, v) => v == null ? "not stated" :
+  k === "property_damage_usd" ? money(v) : k === "hail_size_in" ? `${v} in` : k === "wind_speed_mph" ? `${v} mph` : String(v);
+const KIND = { search: "Search of report text", aggregate: "Calculated from the records", unsupported: "Not in the data", error: "Problem" };
+
+function planInWords(plan) {
+  if (!plan) return null;
+  const parts = [];
+  if (plan.intent === "search") parts.push(plan.search_terms?.length ? `Searched the report texts for ${plan.search_terms.map(t => `"${t}"`).join(", ")}.` : "Listed the reports that fit the filters.");
+  if (plan.intent === "aggregate") parts.push(plan.operation === "count" ? "Counted matching reports." :
+    `Took the ${{sum:"total",avg:"average",max:"highest",min:"lowest"}[plan.operation]} of “${FIELD_NAMES[plan.field] || plan.field}” over every matching report that states it, using code (not the AI).`);
+  const f = [];
+  if (plan.event_types?.length) f.push(`event type is ${plan.event_types.join(" or ")}`);
+  if (plan.states?.length) f.push(`state is ${plan.states.join(" or ")}`);
+  if (plan.counties?.length) f.push(`county is ${plan.counties.join(" or ")}`);
+  if (plan.damaged?.length) f.push(`damage includes ${plan.damaged.join(" or ")}`);
+  if (plan.has?.length) f.push(`report states ${plan.has.map(h => FIELD_NAMES[h]).join(" and ")}`);
+  if (plan.tornado_ratings?.length) f.push(`rated ${plan.tornado_ratings.join(" or ")}`);
+  if (plan.date_from || plan.date_to) f.push(`date between ${plan.date_from || "Jan 1"} and ${plan.date_to || "Dec 31"}`);
+  if (f.length) parts.push("Only reports where " + f.join(", ") + ".");
+  if (plan.intent === "unsupported") parts.push("The question asks for something the reports don't record, so no number was produced.");
+  return parts.join(" ");
+}
+
+function Highlighted({ text, quote }) {
+  const i = quote ? text.indexOf(quote) : -1;
+  if (i < 0) return html`<p class="text">${text}</p>`;
+  return html`<p class="text">${text.slice(0, i)}<mark>${quote}</mark>${text.slice(i + quote.length)}</p>`;
+}
+
+function ReportModal({ row, quote, onClose }) {
+  useEffect(() => { const k = e => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
+  return html`<div class="overlay" onClick=${onClose}>
+    <div class="modal" role="dialog" aria-modal="true" onClick=${e => e.stopPropagation()}>
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+        <div><h2 style="margin:0">Report ${row.id}</h2>
+          <div class="meta">${row.county}, ${row.state} · ${row.date}${row.lat == null ? " · no map location" : ""}</div></div>
+        <button onClick=${onClose}>Close</button>
+      </div>
+      ${quote && html`<p class="note">The highlighted words are the evidence used in the answer.</p>`}
+      <${Highlighted} text=${row.text} quote=${quote} />
+      <h2>What we extracted</h2>
+      <dl class="facts">
+        ${Object.keys(FIELD_NAMES).map(k => html`<dt key=${k + "t"}>${FIELD_NAMES[k]}</dt><dd key=${k}>${show(k, row[k])}</dd>`)}
+        <dt>Damaged</dt><dd>${row.damaged?.length ? row.damaged.join(", ") : "not stated"}</dd>
+        <dt>Summary</dt><dd>${row.summary || "—"}</dd>
+      </dl>
+    </div></div>`;
+}
+
+function MapView({ rows, onOpen }) {
+  const el = useRef(null), map = useRef(null), layer = useRef(null);
+  useEffect(() => {
+    map.current = L.map(el.current, { scrollWheelZoom: false }).setView([39, -97], 4);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 18 }).addTo(map.current);
+    layer.current = L.layerGroup().addTo(map.current);
+  }, []);
+  useEffect(() => {
+    layer.current.clearLayers();
+    const pts = rows.filter(r => r.lat != null && r.lon != null);
+    pts.forEach(r => {
+      const m = L.circleMarker([r.lat, r.lon], { radius: 6, color: "#1c5d99", weight: 1, fillOpacity: .7 });
+      const div = document.createElement("div");
+      div.innerHTML = `<b>${r.id}</b> · ${r.event_type || "unknown type"}<br>${r.county}, ${r.state}<br>`;
+      const b = document.createElement("button"); b.className = "linkish"; b.textContent = "Open report";
+      b.onclick = () => onOpen(r); div.appendChild(b);
+      m.bindPopup(div); layer.current.addLayer(m);
+    });
+    if (pts.length) map.current.fitBounds(L.latLngBounds(pts.map(r => [r.lat, r.lon])).pad(0.2), { maxZoom: 8 });
+  }, [rows]);
+  const missing = rows.length - rows.filter(r => r.lat != null).length;
+  return html`<div><div id="map" ref=${el}></div>
+    ${missing > 0 && html`<p class="note">${missing} of ${rows.length} reports have no location and aren't shown on the map (they're still in the table).</p>`}</div>`;
+}
+
+function Table({ rows, onOpen }) {
+  return html`<div class="tablewrap"><table>
+    <thead><tr><th>Report</th><th>Date</th><th>Place</th><th>Event</th><th>Damage</th><th>Wind</th><th>Hail</th><th>Summary</th></tr></thead>
+    <tbody>${rows.map(r => html`<tr key=${r.id} onClick=${() => onOpen(r)} title="Open the full report">
+      <td><b>${r.id}</b></td><td style="white-space:nowrap">${r.date}</td><td>${r.county}, ${r.state}</td>
+      <td>${r.event_type || "—"}</td><td class="num">${money(r.property_damage_usd)}</td>
+      <td class="num">${num(r.wind_speed_mph, " mph")}</td><td class="num">${num(r.hail_size_in, " in")}</td>
+      <td>${r.summary || "—"}</td></tr>`)}</tbody></table></div>`;
+}
+
+function App() {
+  const [all, setAll] = useState([]);
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(null);   // {row, quote}
+  useEffect(() => { fetch("/api/records").then(r => r.json()).then(setAll); }, []);
+  const byId = Object.fromEntries(all.map(r => [r.id, r]));
+
+  async function ask(question) {
+    if (!question.trim()) return;
+    setQ(question); setBusy(true); setRes(null);
+    try {
+      const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+      setRes(await r.json());
+    } catch (e) {
+      setRes({ answer: "Sorry — couldn't reach the Storm Desk server. Is it still running?", intent: "error", sources: [], matches: [] });
+    } finally { setBusy(false); }
+  }
+  const rows = res && res.intent !== "error" ? res.matches : all;
+  const openRow = (row, quote) => setOpen({ row: byId[row.id] || row, quote });
+
+  return html`<main>
+    <h1>Storm Desk</h1>
+    <p class="sub">Ask a plain-English question about ${all.length || 300} US storm reports from 2025. Every answer shows the report words it came from.</p>
+    <form onSubmit=${e => { e.preventDefault(); ask(q); }}>
+      <input type="text" value=${q} onInput=${e => setQ(e.target.value)} placeholder="e.g. Which storms injured people in Texas?" aria-label="Your question" />
+      <button disabled=${busy}>${busy ? "Working…" : "Ask"}</button>
+    </form>
+    <div class="chips">${EXAMPLES.map(x => html`<button class="chip" key=${x} onClick=${() => ask(x)} disabled=${busy}>${x}</button>`)}</div>
+
+    ${busy && html`<div class="card spinner">Reading the reports…</div>`}
+    ${res && html`<section class="card" aria-live="polite">
+      <span class=${"tag " + res.intent}>${KIND[res.intent] || ""}</span>
+      <p class="answer">${res.answer}</p>
+      ${res.plan && html`<details><summary>How I worked this out</summary><p>${planInWords(res.plan)}</p></details>`}
+    </section>`}
+
+    ${res && res.sources?.length > 0 && html`<section class="card sources"><h2>Sources (${res.sources.length})</h2>
+      <p class="note" style="margin-top:0">Click a report number to read the whole report with the evidence highlighted.</p>
+      <ul>${res.sources.map((s, i) => html`<li key=${s.id + i}><button class="linkish" onClick=${() => openRow({ id: s.id }, s.quote)}>${s.id}</button>: <q>${s.quote}</q></li>`)}</ul>
+    </section>`}
+
+    <section class="card"><h2>${res && res.intent !== "error" ? `Matching reports (${rows.length})` : `All reports (${rows.length})`}</h2>
+      <${MapView} rows=${rows} onOpen=${r => openRow(r)} />
+    </section>
+    <section class="card"><${Table} rows=${rows} onOpen=${r => openRow(r)} /></section>
+    ${open && html`<${ReportModal} row=${open.row} quote=${open.quote} onClose=${() => setOpen(null)} />`}
+  </main>`;
+}
+createRoot(document.getElementById("root")).render(html`<${App} />`);
+</script>
+</body>
+</html>
