@@ -75,3 +75,21 @@ def test_summary_trimmed_to_30_words():
 def test_missing_fields_filled_null():
     rec, _ = validate_record({"summary": "x"}, ZOO_TEXT, "X")
     assert list(rec) == FIELD_ORDER and rec["damaged"] == [] and rec["deaths"] == {"value": None, "quote": None}
+
+
+CLOSURE_TEXT = ("High winds caused blowing snow and low visibility in the area resulting in the closure of I-25 "
+                "from Raton Pass to Raton. Floodwaters washed out a section of Route 9.")
+
+
+def test_closure_is_not_damage():
+    d = {"damaged": [{"value": "roads", "quote": "resulting in the closure of I-25 from Raton Pass to Raton"},
+                     {"value": "roads", "quote": "Floodwaters washed out a section of Route 9."}], "summary": "x"}
+    rec, notes = validate_record(d, CLOSURE_TEXT, "X")
+    assert rec["damaged"] == [{"value": "roads", "quote": "Floodwaters washed out a section of Route 9."}]
+    assert any("closure" in n for n in notes)
+
+
+def test_lanes_closed_due_to_high_water_is_not_damage():
+    t = "Portions of lanes were closed on several highways due to high water."
+    rec, _ = validate_record({"damaged": [{"value": "roads", "quote": t}], "summary": "x"}, t, "X")
+    assert rec["damaged"] == []

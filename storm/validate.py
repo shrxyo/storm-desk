@@ -90,6 +90,16 @@ def _check_scalar(field: str, pair, text: str, notes: list[str]) -> dict:
     return {"value": derived, "quote": exact}
 
 
+_CLOSURE = re.compile(r"\b(clos(ed|ure|ures|ing)|shut down|impassable|blocked)\b", re.I)
+_PHYSICAL = re.compile(r"\b(damag\w*|destroy\w*|wash(ed)? out|washed away|collaps\w*|crack\w*|debris|"
+                       r"uproot\w*|snapped|down(ed)?|blown|torn|ripped|eroded|buckl\w*)\b", re.I)
+
+
+def _closure_only(quote: str) -> bool:
+    """User ruling: a closure (snow, low visibility, high water) is not physical damage."""
+    return bool(_CLOSURE.search(quote)) and not _PHYSICAL.search(quote)
+
+
 def _check_damaged(items, text: str, notes: list[str]) -> list[dict]:
     out, seen = [], set()
     for it in items or []:
@@ -102,6 +112,9 @@ def _check_damaged(items, text: str, notes: list[str]) -> list[dict]:
         exact = find_quote(text, it.get("quote"))
         if exact is None:
             notes.append(f"damaged: dropped '{cat}', quote not found")
+            continue
+        if _closure_only(exact):
+            notes.append(f"damaged: dropped '{cat}', a closure is not physical damage")
             continue
         if (cat, exact) in seen:
             continue

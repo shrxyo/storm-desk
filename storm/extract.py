@@ -16,7 +16,7 @@ from .validate import validate_record
 
 LOG_JSONL = ROOT / "validation_log.jsonl"
 OVERRIDES_JSON = ROOT / "overrides.json"
-PROMPT_VERSION = "v1"  # bump to invalidate cached model answers after prompt changes
+PROMPT_VERSION = "v2"  # bump to invalidate cached model answers after prompt changes
 
 
 def _pair(value_type: str, enum: list[str] | None = None) -> dict:
@@ -76,14 +76,14 @@ Every field except summary is a pair {{"value", "quote"}}.
 
 Fields:
 - event_type: the closest type from this list: {", ".join(EVENT_TYPES)}. Quote the words that show the type.
-  Guidance: tornado → Tornado; convective/thunderstorm gusts, downbursts, outflow → Thunderstorm Wind; non-thunderstorm (synoptic, gradient, mountain) wind ≥58 mph → High Wind, weaker → Strong Wind; rapid flooding from heavy rain → Flash Flood, slower river/areal flooding → Flood; snow amounts in a winter storm → Winter Storm or Heavy Snow; dangerously cold temperatures/wind chill → Extreme Cold/Wind Chill.
+  Guidance: tornado → Tornado; Thunderstorm Wind ONLY when the text explicitly mentions a thunderstorm, convection, outflow or downburst; otherwise damaging/severe wind → High Wind, weaker wind → Strong Wind. Never assume a thunderstorm from season or location; rapid flooding from heavy rain → Flash Flood, slower river/areal flooding → Flood; snow amounts in a winter storm → Winter Storm or Heavy Snow; dangerously cold temperatures/wind chill → Extreme Cold/Wind Chill.
 - deaths: number of people killed, as stated. Number words count ("Three fatalities" → 3). 0 ONLY if the report explicitly says no deaths/fatalities. "No injuries reported" says nothing about deaths → null.
 - injuries: number of people injured, as stated. 0 ONLY if the report explicitly says no injuries. Vague amounts ("multiple injuries", "number unknown") → null.
 - property_damage_usd: a dollar amount only if the report states one ($ figure), as a plain number ("$2.5 million" → 2500000). "No damage" or no amount → null.
 - hail_size_in: LARGEST hail size, in inches. Objects: pea 0.25, penny 0.75, nickel 0.88, quarter 1.00, half dollar 1.25, ping pong 1.50, golf ball 1.75, egg 2.00, tennis ball 2.50, baseball 2.75, softball 4.00, grapefruit 4.00, DVD 4.75. Unknown objects ("giant") → null.
 - wind_speed_mph: HIGHEST stated wind speed in mph (gust or sustained, measured or estimated). Knots × 1.15, rounded. Ranges → the highest number. The quote must contain the number and unit.
 - tornado_rating: EF0–EF5 only if a rating is stated ("EF-2" → "EF2"). Never infer a rating from damage.
-- damaged: list what was damaged, using only these categories: {", ".join(DAMAGE_CATEGORIES)}. One item per category, each with its own exact quote. Barns, grain bins, outbuildings → farm buildings; houses, residences → homes; manufactured homes, trailers, campers used as homes → mobile homes; cars, trucks, trailers → vehicles; power poles/lines → power lines; highways, streets closed or washed out → roads; anything else physical → other. Empty list if nothing damaged is stated.
+- damaged: list what was damaged, using only these categories: {", ".join(DAMAGE_CATEGORIES)}. One item per category, each with its own exact quote. Barns, grain bins, outbuildings → farm buildings; houses, residences → homes; manufactured homes, trailers, campers used as homes → mobile homes; cars, trucks, trailers → vehicles; power poles/lines → power lines; highways, streets closed or washed out → roads; anything else physical → other. Only PHYSICAL damage the report explicitly states counts. Closures are NOT damage: a road or highway closed because of snow, low visibility or high water → do not list roads. List roads only if the text describes the road itself being damaged (washed out, cracked, covered in debris, collapsed). Empty list if no physical damage is stated.
 - summary: one plain-English sentence, at most 30 words.
 
 If the report covers several counties and states figures for each county's portion separately, use the figures for THIS report's county (given below). If several values of the same kind appear for this county, take the highest stated (or the stated total, for deaths/injuries).

@@ -5,6 +5,8 @@ import random
 import time
 from pathlib import Path
 
+import httpx
+
 from dotenv import load_dotenv
 
 from .data import ROOT
@@ -50,12 +52,67 @@ def _config(schema: dict):
     return types.GenerateContentConfig(**kw)
 
 
+def provider() -> str:
+    return os.getenv("LLM_PROVIDER", "gemini").strip().lower() or "gemini"
+
+
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+RETRYABLE = (429, 500, 502, 503, 504)
+
+
+def _groq_models() -> list[str]:
+    main = os.getenv("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile"
+    extra = [m.strip() for m in os.getenv("GROQ_FALLBACK_MODELS", "").split(",") if m.strip()]
+    return [main] + [m for m in extra if m != main]
+
+
+def _groq_json(prompt: str, schema: dict) -> dict:
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if not key:
+        raise LLMError("no Groq API key set (add GROQ_API_KEY to .env)")
+    names = _groq_models()
+    last = None
+    for attempt in range(6):
+        model = names[min(attempt // 2, len(names) - 1)]  # two tries per model, then fall back
+        body = {
+            "model": model, "temperature": 0, "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": "Reply with a single JSON object only."},
+                {"role": "user", "content": prompt + "\n\nJSON schema of the reply: " + json.dumps(schema)},
+            ],
+        }
+        try:
+            r = httpx.post(GROQ_URL, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=120)
+        except httpx.HTTPError as e:
+            last = e
+        else:
+            if r.status_code == 200:
+                try:
+                    return json.loads(r.json()["choices"][0]["message"]["content"])
+                except (KeyError, IndexError, TypeError, json.JSONDecodeError) as e:
+                    last = e
+            elif r.status_code in RETRYABLE:
+                last = f"{r.status_code} {r.text[:200]}"
+            else:
+                raise LLMError(f"Groq error {r.status_code}: {r.text[:200]}")
+        time.sleep(min(30, 2 ** attempt * 2) + random.random())
+    raise LLMError(f"Groq failed after retries: {str(last)[:200]}")
+
+
 def call_json(prompt: str, schema: dict, cache_key: str | None = None) -> dict:
-    """Ask Gemini for JSON matching `schema`. Cached at cache/<cache_key>.json when a key is given."""
+    """Ask the configured provider (LLM_PROVIDER=gemini|groq) for JSON matching `schema`.
+    Cached at cache/<cache_key>.json when a key is given."""
     cache_file = CACHE_DIR / f"{cache_key}.json" if cache_key else None
     if cache_file and cache_file.exists():
         return json.loads(cache_file.read_text(encoding="utf-8"))
+    data = _groq_json(prompt, schema) if provider() == "groq" else _gemini_json(prompt, schema)
+    if cache_file:
+        CACHE_DIR.mkdir(exist_ok=True)
+        cache_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return data
 
+
+def _gemini_json(prompt: str, schema: dict) -> dict:
     from google.genai import errors
     client = _get_client()
     config = _config(schema)
@@ -78,8 +135,4 @@ def call_json(prompt: str, schema: dict, cache_key: str | None = None) -> dict:
         time.sleep(min(30, 2 ** attempt * 2) + random.random())
     else:
         raise LLMError(f"Gemini failed after retries: {str(last)[:200]}")
-
-    if cache_file:
-        CACHE_DIR.mkdir(exist_ok=True)
-        cache_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return data

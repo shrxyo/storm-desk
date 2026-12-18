@@ -19,3 +19,9 @@ Prompts given to the coding agent (Claude Code), in order.
 > for the PLAN.md file, theres no need to be keeping a track of time for every step. what i need is a clean plan laid out for execution. other than that point, everything seems good to me. Build it natively.
 
 ## 4. Build
+
+## 5. Calibration rulings (after reviewing the first records)
+> SD-003: I think closure cannot be assumed as phycial damage. It is mentioned in the report that the road is closed because of blowing snow and low visibility.
+> SD0007: Leave it as high wind. Do not claim it as an event until explicitly mentioned.
+> SD0009: Roads are temporarily closed because of the floods, so its not road damage until the said damage is explained in detail.
+> I will add a groq api key as it has a higher daily limit.
