@@ -36,3 +36,10 @@ def test_empty_question_rejected_politely():
 def test_index_served():
     r = client.get("/")
     assert r.status_code == 200 and "Storm Desk" in r.text
+
+
+def test_page_has_no_string_style_props():
+    # React rejects style="..." strings (minified error #62); styles must be objects or classes.
+    import re
+    html = client.get("/").text
+    assert not re.search(r'\sstyle="', html)

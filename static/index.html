@@ -92,23 +92,23 @@ function planInWords(plan) {
 
 function Highlighted({ text, quote }) {
   const i = quote ? text.indexOf(quote) : -1;
-  if (i < 0) return html`<p class="text">${text}</p>`;
-  return html`<p class="text">${text.slice(0, i)}<mark>${quote}</mark>${text.slice(i + quote.length)}</p>`;
+  if (i < 0) return html`<p className="text">${text}</p>`;
+  return html`<p className="text">${text.slice(0, i)}<mark>${quote}</mark>${text.slice(i + quote.length)}</p>`;
 }
 
 function ReportModal({ row, quote, onClose }) {
   useEffect(() => { const k = e => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
-  return html`<div class="overlay" onClick=${onClose}>
-    <div class="modal" role="dialog" aria-modal="true" onClick=${e => e.stopPropagation()}>
-      <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
-        <div><h2 style="margin:0">Report ${row.id}</h2>
-          <div class="meta">${row.county}, ${row.state} · ${row.date}${row.lat == null ? " · no map location" : ""}</div></div>
+  return html`<div className="overlay" onClick=${onClose}>
+    <div className="modal" role="dialog" aria-modal="true" onClick=${e => e.stopPropagation()}>
+      <div style=${{display: "flex", justifyContent: "space-between", alignItems: "start", gap: "12px"}}>
+        <div><h2 style=${{margin: 0}}>Report ${row.id}</h2>
+          <div className="meta">${row.county}, ${row.state} · ${row.date}${row.lat == null ? " · no map location" : ""}</div></div>
         <button onClick=${onClose}>Close</button>
       </div>
-      ${quote && html`<p class="note">The highlighted words are the evidence used in the answer.</p>`}
+      ${quote && html`<p className="note">The highlighted words are the evidence used in the answer.</p>`}
       <${Highlighted} text=${row.text} quote=${quote} />
       <h2>What we extracted</h2>
-      <dl class="facts">
+      <dl className="facts">
         ${Object.keys(FIELD_NAMES).map(k => html`<dt key=${k + "t"}>${FIELD_NAMES[k]}</dt><dd key=${k}>${show(k, row[k])}</dd>`)}
         <dt>Damaged</dt><dd>${row.damaged?.length ? row.damaged.join(", ") : "not stated"}</dd>
         <dt>Summary</dt><dd>${row.summary || "—"}</dd>
@@ -138,16 +138,16 @@ function MapView({ rows, onOpen }) {
   }, [rows]);
   const missing = rows.length - rows.filter(r => r.lat != null).length;
   return html`<div><div id="map" ref=${el}></div>
-    ${missing > 0 && html`<p class="note">${missing} of ${rows.length} reports have no location and aren't shown on the map (they're still in the table).</p>`}</div>`;
+    ${missing > 0 && html`<p className="note">${missing} of ${rows.length} reports have no location and aren't shown on the map (they're still in the table).</p>`}</div>`;
 }
 
 function Table({ rows, onOpen }) {
-  return html`<div class="tablewrap"><table>
+  return html`<div className="tablewrap"><table>
     <thead><tr><th>Report</th><th>Date</th><th>Place</th><th>Event</th><th>Damage</th><th>Wind</th><th>Hail</th><th>Summary</th></tr></thead>
     <tbody>${rows.map(r => html`<tr key=${r.id} onClick=${() => onOpen(r)} title="Open the full report">
-      <td><b>${r.id}</b></td><td style="white-space:nowrap">${r.date}</td><td>${r.county}, ${r.state}</td>
-      <td>${r.event_type || "—"}</td><td class="num">${money(r.property_damage_usd)}</td>
-      <td class="num">${num(r.wind_speed_mph, " mph")}</td><td class="num">${num(r.hail_size_in, " in")}</td>
+      <td><b>${r.id}</b></td><td style=${{whiteSpace: "nowrap"}}>${r.date}</td><td>${r.county}, ${r.state}</td>
+      <td>${r.event_type || "—"}</td><td className="num">${money(r.property_damage_usd)}</td>
+      <td className="num">${num(r.wind_speed_mph, " mph")}</td><td className="num">${num(r.hail_size_in, " in")}</td>
       <td>${r.summary || "—"}</td></tr>`)}</tbody></table></div>`;
 }
 
@@ -175,29 +175,29 @@ function App() {
 
   return html`<main>
     <h1>Storm Desk</h1>
-    <p class="sub">Ask a plain-English question about ${all.length || 300} US storm reports from 2025. Every answer shows the report words it came from.</p>
+    <p className="sub">Ask a plain-English question about ${all.length || 300} US storm reports from 2025. Every answer shows the report words it came from.</p>
     <form onSubmit=${e => { e.preventDefault(); ask(q); }}>
       <input type="text" value=${q} onInput=${e => setQ(e.target.value)} placeholder="e.g. Which storms injured people in Texas?" aria-label="Your question" />
       <button disabled=${busy}>${busy ? "Working…" : "Ask"}</button>
     </form>
-    <div class="chips">${EXAMPLES.map(x => html`<button class="chip" key=${x} onClick=${() => ask(x)} disabled=${busy}>${x}</button>`)}</div>
+    <div className="chips">${EXAMPLES.map(x => html`<button className="chip" key=${x} onClick=${() => ask(x)} disabled=${busy}>${x}</button>`)}</div>
 
-    ${busy && html`<div class="card spinner">Reading the reports…</div>`}
-    ${res && html`<section class="card" aria-live="polite">
-      <span class=${"tag " + res.intent}>${KIND[res.intent] || ""}</span>
-      <p class="answer">${res.answer}</p>
+    ${busy && html`<div className="card spinner">Reading the reports…</div>`}
+    ${res && html`<section className="card" aria-live="polite">
+      <span className=${"tag " + res.intent}>${KIND[res.intent] || ""}</span>
+      <p className="answer">${res.answer}</p>
       ${res.plan && html`<details><summary>How I worked this out</summary><p>${planInWords(res.plan)}</p></details>`}
     </section>`}
 
-    ${res && res.sources?.length > 0 && html`<section class="card sources"><h2>Sources (${res.sources.length})</h2>
-      <p class="note" style="margin-top:0">Click a report number to read the whole report with the evidence highlighted.</p>
-      <ul>${res.sources.map((s, i) => html`<li key=${s.id + i}><button class="linkish" onClick=${() => openRow({ id: s.id }, s.quote)}>${s.id}</button>: <q>${s.quote}</q></li>`)}</ul>
+    ${res && res.sources?.length > 0 && html`<section className="card sources"><h2>Sources (${res.sources.length})</h2>
+      <p className="note" style=${{marginTop: 0}}>Click a report number to read the whole report with the evidence highlighted.</p>
+      <ul>${res.sources.map((s, i) => html`<li key=${s.id + i}><button className="linkish" onClick=${() => openRow({ id: s.id }, s.quote)}>${s.id}</button>: <q>${s.quote}</q></li>`)}</ul>
     </section>`}
 
-    <section class="card"><h2>${res && res.intent !== "error" ? `Matching reports (${rows.length})` : `All reports (${rows.length})`}</h2>
+    <section className="card"><h2>${res && res.intent !== "error" ? `Matching reports (${rows.length})` : `All reports (${rows.length})`}</h2>
       <${MapView} rows=${rows} onOpen=${r => openRow(r)} />
     </section>
-    <section class="card"><${Table} rows=${rows} onOpen=${r => openRow(r)} /></section>
+    <section className="card"><${Table} rows=${rows} onOpen=${r => openRow(r)} /></section>
     ${open && html`<${ReportModal} row=${open.row} quote=${open.quote} onClose=${() => setOpen(null)} />`}
   </main>`;
 }

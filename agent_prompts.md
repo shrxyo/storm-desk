@@ -33,3 +33,11 @@ Prompts given to the coding agent (Claude Code), in order.
 ## 7. Damaged field shape
 
 > each field should have value and quote pair. and if the report does not mention it, both should be marked null. but I see that you've left it as an empty list for many entires (eg: SD-0002, SD-0003, SD-0009, SD-0010). If no damage is mentioned, report it as null.
+
+## 8. Groq quota
+
+> wait for the daily reset and finish the reports tomorrow.
+
+## 9. Page error
+
+> there seems to be an error in the console for the webpage. Uncaught Error: Minified React error #62 ... please diagnose this.
