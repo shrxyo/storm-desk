@@ -1,0 +1,44 @@
+import copy, json
+from storm import extract, llm
+from storm.data import load_reports
+from storm.schema import EVENT_TYPES, FIELD_ORDER
+from tests.fixtures import ZOO_RECORD
+
+
+def test_load_reports_keeps_raw_text():
+    reps = load_reports()
+    assert len(reps) == 300
+    assert reps["SD-0003"]["lat"] is None
+    assert isinstance(reps["SD-0001"]["lat"], float)
+    assert "\n\n" in reps["SD-0007"]["text"]
+
+
+def test_build_prompt_contains_rules_and_text():
+    row = load_reports()["SD-0214"]
+    p = extract.build_prompt(row)
+    assert all(e in p for e in EVENT_TYPES)
+    assert "Cass" in p and row["text"] in p and "null" in p
+
+
+def test_extract_writes_ordered_records(tmp_path, monkeypatch):
+    def fake(prompt, schema, cache_key=None):
+        d = copy.deepcopy(ZOO_RECORD); d.pop("id"); return d
+    monkeypatch.setattr(llm, "call_json", fake)
+    out, log = tmp_path / "r.jsonl", tmp_path / "v.jsonl"
+    extract.run(ids=["SD-0004", "SD-0001"], out_path=out, log_path=log, rpm=0)
+    lines = [json.loads(l) for l in out.read_text().splitlines()]
+    assert [l["id"] for l in lines] == ["SD-0001", "SD-0004"]
+    assert all(list(l) == FIELD_ORDER for l in lines)
+    # zoo quotes aren't in these reports, so every field is nulled
+    assert lines[0]["wind_speed_mph"] == {"value": None, "quote": None}
+    assert len(log.read_text().splitlines()) == 2
+
+
+def test_overrides_applied_and_validated(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm, "call_json", lambda p, s, cache_key=None: {"summary": "x"})
+    ov = tmp_path / "o.json"
+    ov.write_text(json.dumps([{"id": "SD-0001", "field": "tornado_rating", "value": "EF2", "quote": "An EF-2 tornado"}]))
+    out = tmp_path / "r.jsonl"
+    extract.run(ids=["SD-0001"], out_path=out, log_path=tmp_path / "v.jsonl", overrides_path=ov, rpm=0)
+    rec = json.loads(out.read_text())
+    assert rec["tornado_rating"] == {"value": "EF2", "quote": "An EF-2 tornado"}
