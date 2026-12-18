@@ -1,0 +1,9 @@
+.env
+cache/
+__pycache__/
+.venv/
+.pytest_cache/
+review.md
+validation_log.jsonl
+.superpowers/
+.DS_Store
