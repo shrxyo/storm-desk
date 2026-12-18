@@ -25,3 +25,8 @@ HAIL_SIZES = {
     "ping pong": 1.50, "golf ball": 1.75, "egg": 2.00, "tennis ball": 2.50,
     "baseball": 2.75, "softball": 4.00, "grapefruit": 4.00, "dvd": 4.75,
 }
+
+
+def damaged_items(v) -> list[dict]:
+    """`damaged` is a list of {value, quote}, or {"value": null, "quote": null} when nothing was damaged."""
+    return v if isinstance(v, list) else []

@@ -74,7 +74,7 @@ def test_summary_trimmed_to_30_words():
 
 def test_missing_fields_filled_null():
     rec, _ = validate_record({"summary": "x"}, ZOO_TEXT, "X")
-    assert list(rec) == FIELD_ORDER and rec["damaged"] == [] and rec["deaths"] == {"value": None, "quote": None}
+    assert list(rec) == FIELD_ORDER and rec["damaged"] == {"value": None, "quote": None} and rec["deaths"] == {"value": None, "quote": None}
 
 
 CLOSURE_TEXT = ("High winds caused blowing snow and low visibility in the area resulting in the closure of I-25 "
@@ -92,7 +92,7 @@ def test_closure_is_not_damage():
 def test_lanes_closed_due_to_high_water_is_not_damage():
     t = "Portions of lanes were closed on several highways due to high water."
     rec, _ = validate_record({"damaged": [{"value": "roads", "quote": t}], "summary": "x"}, t, "X")
-    assert rec["damaged"] == []
+    assert rec["damaged"] == {"value": None, "quote": None}
 
 
 def test_possible_misses_flags_empty_fields_mentioned_in_text():
@@ -110,3 +110,9 @@ def test_snow_depth_is_not_hail():
     assert parse_hail_in("9.1 inches of snow was observed") is None
     assert parse_hail_in("2.5 inches of rain fell") is None
     assert parse_hail_in("hail up to 2 inches in diameter") == 2.0
+
+
+def test_damaged_items_reads_both_shapes():
+    from storm.schema import damaged_items
+    assert damaged_items({"value": None, "quote": None}) == []
+    assert damaged_items([{"value": "trees", "quote": "q"}]) == [{"value": "trees", "quote": "q"}]

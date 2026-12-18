@@ -10,7 +10,7 @@ def rec(rid, event, usd=None, wind=None, deaths=None):
     return {"id": rid, "event_type": _f(event, event), "deaths": _f(deaths, f"{deaths} killed" if deaths is not None else None),
             "injuries": _f(), "property_damage_usd": _f(usd, f"${usd:,} in damage" if usd else None),
             "hail_size_in": _f(), "wind_speed_mph": _f(wind, f"{wind} mph" if wind else None),
-            "tornado_rating": _f(), "damaged": [], "summary": f"{event} report {rid}."}
+            "tornado_rating": _f(), "damaged": _f(), "summary": f"{event} report {rid}."}
 
 
 RECS = {"001": rec("001", "Tornado", usd=500000, wind=70), "002": rec("002", "Tornado", usd=200000, wind=70),
@@ -88,3 +88,11 @@ def test_no_empty_parentheses_without_filters():
     for op in ("sum", "avg", "max", "count"):
         r = run_plan(plan(intent="aggregate", operation=op, field=None if op == "count" else "wind_speed_mph"), RECS, REPS)
         assert "()" not in r["answer"], r["answer"]
+
+
+def test_search_by_damage_category_skips_null_damaged():
+    recs = dict(RECS)
+    recs["004"] = {**RECS["004"], "damaged": [{"value": "trees", "quote": "Storm damage in town."}]}
+    r = run_plan(plan(intent="search", damaged=["trees"]), recs, REPS)
+    assert [m["id"] for m in r["matches"]] == ["004"]
+    assert r["matches"][0]["damaged"] == ["trees"]

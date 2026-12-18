@@ -137,7 +137,9 @@ def validate_record(draft: dict, text: str, rid: str) -> tuple[dict, list[str]]:
     rec: dict = {"id": rid}
     for field in FIELD_ORDER[1:]:
         if field == "damaged":
-            rec[field] = _check_damaged(draft.get("damaged"), text, notes)
+            items = draft.get("damaged")
+            items = _check_damaged(items if isinstance(items, list) else [], text, notes)
+            rec[field] = items or {"value": None, "quote": None}
         elif field == "summary":
             rec[field] = _check_summary(draft.get("summary"), notes)
         else:

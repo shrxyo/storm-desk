@@ -15,7 +15,7 @@ _loaded = load_records()
 
 def _empty(rid: str) -> dict:
     rec = {k: {"value": None, "quote": None} for k in FIELD_ORDER}
-    rec.update(id=rid, damaged=[], summary="")
+    rec.update(id=rid, damaged={"value": None, "quote": None}, summary="")
     return rec
 
 

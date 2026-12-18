@@ -29,3 +29,7 @@ Prompts given to the coding agent (Claude Code), in order.
 ## 6. Event-type rulings and log review
 > 1. Option B  2. Sure. I think it should be a flash flood
 > I would also like to see the finished validation_log.jsonl before running it on the entire dataset. Because the model seems to miss a few important numbers from the report.
+
+## 7. Damaged field shape
+
+> each field should have value and quote pair. and if the report does not mention it, both should be marked null. but I see that you've left it as an empty list for many entires (eg: SD-0002, SD-0003, SD-0009, SD-0010). If no damage is mentioned, report it as null.

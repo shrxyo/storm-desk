@@ -4,6 +4,7 @@ import re
 from rank_bm25 import BM25Okapi
 
 from .query import QueryPlan
+from .schema import damaged_items
 
 MAX_SEARCH_RESULTS = 25
 
@@ -45,7 +46,7 @@ def match_row(rec: dict, rep: dict) -> dict:
         if k in ("id",):
             continue
         if k == "damaged":
-            row[k] = sorted({d["value"] for d in v})
+            row[k] = sorted({d["value"] for d in damaged_items(v)})
         elif k == "summary":
             row[k] = v
         else:
@@ -71,7 +72,7 @@ def _filter(plan: QueryPlan, records: dict, reports: dict, skip_damaged=False) -
             continue
         if plan.has and not all((rec[f]["value"] or 0) > 0 for f in plan.has):
             continue
-        if plan.damaged and not skip_damaged and not ({d["value"] for d in rec["damaged"]} & set(plan.damaged)):
+        if plan.damaged and not skip_damaged and not ({d["value"] for d in damaged_items(rec["damaged"])} & set(plan.damaged)):
             continue
         ids.append(rid)
     return ids
@@ -126,7 +127,7 @@ def _search(plan: QueryPlan, records: dict, reports: dict) -> dict:
         ranked = []
         for i, rid, doc, score in zip(range(len(ids)), ids, docs, scores):
             by_text = bool(tokset & set(doc))
-            by_cat = bool(plan.damaged) and bool({d["value"] for d in records[rid]["damaged"]} & set(plan.damaged))
+            by_cat = bool(plan.damaged) and bool({d["value"] for d in damaged_items(records[rid]["damaged"])} & set(plan.damaged))
             if by_text or by_cat:
                 ranked.append((by_text, score, -i, rid))
         ranked.sort(reverse=True)
@@ -143,7 +144,7 @@ def _search(plan: QueryPlan, records: dict, reports: dict) -> dict:
         if quote is None:
             for f in plan.has:
                 quote = rec[f]["quote"]
-            for d in rec["damaged"]:
+            for d in damaged_items(rec["damaged"]):
                 if d["value"] in plan.damaged:
                     quote = d["quote"]
                     break

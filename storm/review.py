@@ -8,6 +8,7 @@ import re
 
 from .data import ROOT, load_records, load_reports
 from .extract import LOG_JSONL
+from .schema import damaged_items
 from .validate import possible_misses
 
 def flags(rec: dict, text: str, notes: list[str], county: str = "") -> list[str]:
@@ -28,7 +29,7 @@ def _fmt(rid: str, rec: dict, rep: dict, reasons: list[str]) -> str:
         if k in ("id", "summary"):
             continue
         if k == "damaged":
-            lines.append(f"- damaged: " + (", ".join(f"{d['value']} (\"{d['quote']}\")" for d in v) or "—"))
+            lines.append(f"- damaged: " + (", ".join(f"{d['value']} (\"{d['quote']}\")" for d in damaged_items(v)) or "—"))
         elif v["value"] is not None:
             lines.append(f"- {k}: **{v['value']}** — \"{v['quote']}\"")
     lines += [f"- summary: {rec['summary']}", "", "---", ""]

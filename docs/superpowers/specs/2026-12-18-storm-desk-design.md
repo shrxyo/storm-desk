@@ -10,7 +10,7 @@ Scoring: Records 35 (checked automatically against NOAA's own coded figures), An
 
 ## Goals
 
-- `records.jsonl`: one line per report, in exactly the schema from the assignment's worked example. Every non-summary field is `{"value", "quote"}`, and `damaged` is a list of `{"value", "quote"}`. Quotes are verbatim substrings of the report text. Unstated facts are `{"value": null, "quote": null}`.
+- `records.jsonl`: one line per report, in exactly the schema from the assignment's worked example. Every non-summary field is `{"value", "quote"}`, and `damaged` is a list of `{"value", "quote"}` (or `{"value": null, "quote": null}` when no damage is stated). Quotes are verbatim substrings of the report text. Unstated facts are `{"value": null, "quote": null}`.
 - An API that takes a question and returns an answer, the report ids used, exact excerpts, and matching reports. Search for "show me…" questions; Python arithmetic for count, total, average, biggest and smallest; an explicit "not in the data" when the data can't answer.
 - One web page: question box, answer, sources (report id plus exact words, expandable to the full report), matching-reports table, and a map with pins only for reports that have lat/lon.
 - `README.md` that starts the app with one command. `PLAN.md` (10–20 lines, written and saved before any code). `agent_prompts.md` logging the prompts given to the coding agent.
@@ -62,7 +62,7 @@ property_damage_usd {"value": number|null, "quote": str|null}
 hail_size_in        {"value": number|null, "quote": str|null}
 wind_speed_mph      {"value": int|null, "quote": str|null}
 tornado_rating      {"value": "EF0".."EF5"|null, "quote": str|null}
-damaged             [{"value": <category>, "quote": str}, ...]   (empty list if nothing stated)
+damaged             [{"value": <category>, "quote": str}, ...]   (or {"value": null, "quote": null} if nothing stated)
 summary             str (one sentence, ≤30 words)
 ```
 
