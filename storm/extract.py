@@ -16,7 +16,7 @@ from .validate import possible_misses, validate_record
 
 LOG_JSONL = ROOT / "validation_log.jsonl"
 OVERRIDES_JSON = ROOT / "overrides.json"
-PROMPT_VERSION = "v3"  # bump to invalidate cached model answers after prompt changes
+PROMPT_VERSION = "v4"  # bump to invalidate cached model answers after prompt changes
 
 
 def _pair(value_type: str, enum: list[str] | None = None) -> dict:
@@ -76,7 +76,7 @@ Every field except summary is a pair {{"value", "quote"}}.
 
 Fields:
 - event_type: the closest type from this list: {", ".join(EVENT_TYPES)}. Quote the words that show the type.
-  Guidance: tornado → Tornado; Thunderstorm Wind when the text mentions a thunderstorm, convection, outflow or downburst, AND for short, localized wind-damage reports (a gust estimate or measurement at one place, radar-estimated timing, a few downed trees/power lines/structures) like the worked example below; High Wind for long-lasting or widespread wind events (e.g. a "severe wind event" across a county, mountain/gradient winds, winds with blowing snow), Strong Wind for weaker widespread wind; rapid flooding from heavy rain, including street/road flooding and high water on roads → Flash Flood; slow river, lake or areal flooding → Flood; snow amounts in a winter storm → Winter Storm or Heavy Snow; dangerously cold temperatures/wind chill → Extreme Cold/Wind Chill.
+  Guidance: tornado → Tornado; Thunderstorm Wind when the text mentions a thunderstorm, convection, outflow or downburst, AND for short, localized wind-damage reports (a gust estimate or measurement at one place, radar-estimated timing, a few downed trees/power lines/structures) like the worked example below, whatever the wind speed; High Wind for long-lasting or widespread wind events (e.g. a "severe wind event" across a county, mountain/gradient winds, winds with blowing snow); Strong Wind only for widespread non-thunderstorm wind below 58 mph; rapid flooding from heavy rain, including street/road flooding and high water on roads → Flash Flood; slow river, lake or areal flooding → Flood; snow amounts in a winter storm → Winter Storm or Heavy Snow; dangerously cold temperatures/wind chill → Extreme Cold/Wind Chill.
 - deaths: number of people killed, as stated. Number words count ("Three fatalities" → 3). 0 ONLY if the report explicitly says no deaths/fatalities. "No injuries reported" says nothing about deaths → null.
 - injuries: number of people injured, as stated. 0 ONLY if the report explicitly says no injuries. Vague amounts ("multiple injuries", "number unknown") → null.
 - property_damage_usd: a dollar amount only if the report states one ($ figure), as a plain number ("$2.5 million" → 2500000). "No damage" or no amount → null.
