@@ -61,8 +61,8 @@ RETRYABLE = (429, 500, 502, 503, 504)
 
 
 def _groq_models() -> list[str]:
-    main = os.getenv("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile"
-    extra = [m.strip() for m in os.getenv("GROQ_FALLBACK_MODELS", "").split(",") if m.strip()]
+    main = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-120b"
+    extra = [m.strip() for m in (os.getenv("GROQ_FALLBACK_MODELS") or "qwen/qwen3.8-27b").split(",") if m.strip()]
     return [main] + [m for m in extra if m != main]
 
 
