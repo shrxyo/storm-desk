@@ -36,3 +36,29 @@ def test_garbage_intent_is_unsupported():
 def test_has_filter_kept_for_numeric_fields_only():
     p = clean_plan({"intent": "search", "has": ["deaths", "colour"]}, STATES)
     assert p.has == ["deaths"]
+
+
+def test_interpret_uses_query_model_and_caches_repeat_questions(monkeypatch, tmp_path):
+    import json as _json
+    from storm import llm, query
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GROQ_MODEL", "extract-model")
+    monkeypatch.delenv("GROQ_QUERY_MODEL", raising=False)
+    monkeypatch.setattr(llm, "CACHE_DIR", tmp_path)
+    used = []
+
+    class Resp:
+        status_code = 200
+        text = ""
+        def json(self):
+            return {"choices": [{"message": {"content": _json.dumps(
+                {"intent": "aggregate", "operation": "count", "event_types": ["Hail"]})}}]}
+
+    def post(url, headers, json, timeout):
+        used.append(json["model"]); return Resp()
+    monkeypatch.setattr(llm.httpx, "post", post)
+    a = query.interpret("How many hail reports?", set())
+    b = query.interpret("  how many HAIL   reports? ", set())
+    assert used == ["openai/gpt-oss-20b"]  # one request, on the query model
+    assert a == b and a.operation == "count"

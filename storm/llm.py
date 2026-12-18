@@ -66,11 +66,19 @@ def _groq_models() -> list[str]:
     return [main] + [m for m in extra if m != main]
 
 
-def _groq_json(prompt: str, schema: dict) -> dict:
+def query_models() -> list[str]:
+    """Models for turning questions into plans: kept apart from the extraction models so
+    questions don't spend the extraction model's daily quota."""
+    main = os.getenv("GROQ_QUERY_MODEL", "").strip() or "openai/gpt-oss-20b"
+    extra = [m.strip() for m in os.getenv("GROQ_QUERY_FALLBACK_MODELS", "").split(",") if m.strip()]
+    return [main] + [m for m in extra if m != main]
+
+
+def _groq_json(prompt: str, schema: dict, models: list[str] | None = None) -> dict:
     key = os.getenv("GROQ_API_KEY", "").strip()
     if not key:
         raise LLMError("no Groq API key set (add GROQ_API_KEY to .env)")
-    names = _groq_models()
+    names = models or _groq_models()
     last = None
     for attempt in range(6):
         model = names[min(attempt // 2, len(names) - 1)]  # two tries per model, then fall back
@@ -99,13 +107,14 @@ def _groq_json(prompt: str, schema: dict) -> dict:
     raise LLMError(f"Groq failed after retries: {str(last)[:200]}")
 
 
-def call_json(prompt: str, schema: dict, cache_key: str | None = None) -> dict:
+def call_json(prompt: str, schema: dict, cache_key: str | None = None,
+              models: list[str] | None = None) -> dict:
     """Ask the configured provider (LLM_PROVIDER=gemini|groq) for JSON matching `schema`.
-    Cached at cache/<cache_key>.json when a key is given."""
+    Cached at cache/<cache_key>.json when a key is given. `models` overrides the Groq model list."""
     cache_file = CACHE_DIR / f"{cache_key}.json" if cache_key else None
     if cache_file and cache_file.exists():
         return json.loads(cache_file.read_text(encoding="utf-8"))
-    data = _groq_json(prompt, schema) if provider() == "groq" else _gemini_json(prompt, schema)
+    data = _groq_json(prompt, schema, models) if provider() == "groq" else _gemini_json(prompt, schema)
     if cache_file:
         CACHE_DIR.mkdir(exist_ok=True)
         cache_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

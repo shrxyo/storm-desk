@@ -41,3 +41,7 @@ Prompts given to the coding agent (Claude Code), in order.
 ## 9. Page error
 
 > there seems to be an error in the console for the webpage. Uncaught Error: Minified React error #62 ... please diagnose this.
+
+## 10. Query rate limits
+
+> Can you implement options 1 and 2? (Give questions their own Groq model, gpt-oss-20b, and cache each question's plan so repeats cost no request.)

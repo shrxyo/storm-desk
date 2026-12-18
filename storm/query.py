@@ -1,4 +1,6 @@
 """Turn a plain-English question into a structured query plan. The model never does arithmetic."""
+import hashlib
+import re
 from dataclasses import asdict, dataclass, field
 
 from . import llm
@@ -121,5 +123,14 @@ Question: """
 
 
 def interpret(question: str, known_states: set[str]) -> QueryPlan:
-    raw = llm.call_json(PROMPT + question.strip(), PLAN_SCHEMA)
+    raw = llm.call_json(PROMPT + question.strip(), PLAN_SCHEMA,
+                        cache_key=plan_cache_key(question), models=llm.query_models())
     return clean_plan(raw, known_states)
+
+
+def plan_cache_key(question: str) -> str:
+    """Same question (ignoring case and spacing) + same prompt -> same cached plan.
+    Changing the prompt changes the key, so old plans are never reused."""
+    norm = re.sub(r"\s+", " ", question).strip().lower()
+    digest = hashlib.sha256((PROMPT + "\n" + norm).encode("utf-8")).hexdigest()[:16]
+    return f"q-{digest}"

@@ -36,7 +36,7 @@ Requirements: Python 3.12 (or `uv`), and an internet connection for Gemini, the 
 .venv/bin/python -m pytest -q                          # tests
 ```
 
-Model settings live in `.env`: `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING`.
+Model settings live in `.env`: `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING`. With Groq, questions use `GROQ_QUERY_MODEL` (default `openai/gpt-oss-20b`), separate from the extraction model, and each question's plan is cached in `cache/q-*.json`, so asking the same question again costs no request.
 
 ## Overrides
 

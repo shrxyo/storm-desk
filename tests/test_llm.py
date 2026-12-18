@@ -65,3 +65,21 @@ def test_groq_bad_request_raises_without_retry(groq, monkeypatch):
     with pytest.raises(llm.LLMError):
         llm.call_json("p", {})
     assert len(groq) == 1
+
+
+def test_query_models_default_to_small_model(monkeypatch):
+    monkeypatch.delenv("GROQ_QUERY_MODEL", raising=False)
+    monkeypatch.delenv("GROQ_QUERY_FALLBACK_MODELS", raising=False)
+    assert llm.query_models() == ["openai/gpt-oss-20b"]
+    monkeypatch.setenv("GROQ_QUERY_MODEL", "q-main")
+    monkeypatch.setenv("GROQ_QUERY_FALLBACK_MODELS", "q-back")
+    assert llm.query_models() == ["q-main", "q-back"]
+
+
+def test_call_json_models_override_skips_extraction_models(groq, monkeypatch):
+    def post(url, headers, json, timeout):
+        groq.append(json["model"])
+        return FakeResp(429, {"error": {"message": "rate limit"}}) if len(groq) < 3 else ok('{"x": 1}')
+    monkeypatch.setattr(llm.httpx, "post", post)
+    assert llm.call_json("p", {}, models=["q-model"]) == {"x": 1}
+    assert set(groq) == {"q-model"}  # never touches model-a / model-b
