@@ -1,0 +1,96 @@
+"""Pure parsers: turn a supporting quote into a normalized value, or None."""
+import re
+
+from .schema import HAIL_SIZES
+
+NUMBER_WORDS = {
+    "zero": 0, "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+    "eighteen": 18, "nineteen": 19, "twenty": 20, "dozen": 12,
+}
+_NUM = r"(\d+(?:\.\d+)?)"
+_MULT = {"million": 1e6, "m": 1e6, "mil": 1e6, "billion": 1e9, "b": 1e9,
+         "thousand": 1e3, "k": 1e3}
+
+
+def _num(s: str) -> float:
+    return float(s.replace(",", ""))
+
+
+def parse_usd(q: str | None) -> float | None:
+    if not q:
+        return None
+    vals = []
+    for m in re.finditer(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(million|mil|billion|thousand|[mMkKbB]\b)?", q):
+        v = _num(m.group(1))
+        if m.group(2):
+            v *= _MULT[m.group(2).lower()]
+        vals.append(v)
+    if not vals:
+        return None
+    v = max(vals)
+    return int(v) if v == int(v) else v
+
+
+def parse_wind_mph(q: str | None) -> int | None:
+    if not q:
+        return None
+    vals = []
+    # "55-60 mph", "39 to 48 knots": every number directly in a range before the unit counts
+    unit = r"(mph|miles per hour|knots?|kts?)\b"
+    for m in re.finditer(rf"{_NUM}(?:\s*(?:-|–|to)\s*{_NUM})?\s*{unit}", q, re.I):
+        nums = [float(x) for x in (m.group(1), m.group(2)) if x]
+        factor = 1.15 if m.group(3).lower().startswith("k") else 1.0
+        vals += [n * factor for n in nums]
+    return round(max(vals)) if vals else None
+
+
+def parse_hail_in(q: str | None) -> float | None:
+    if not q:
+        return None
+    vals = []
+    word_nums = "|".join(k for k in NUMBER_WORDS if k not in ("a", "an", "zero", "dozen"))
+    for m in re.finditer(rf"(\d+(?:\.\d+)?|{word_nums})\s*(?:-|\s)?inch(?:es)?", q, re.I):
+        t = m.group(1).lower()
+        vals.append(float(t) if t[0].isdigit() else float(NUMBER_WORDS[t]))
+    low = q.lower()
+    for name, size in HAIL_SIZES.items():
+        pat = r"\b" + name.replace(" ", r"[\s-]?") + r"s?\b"
+        if re.search(pat, low):
+            vals.append(size)
+    return max(vals) if vals else None
+
+
+def parse_ef(q: str | None) -> str | None:
+    if not q:
+        return None
+    found = re.findall(r"\bEF[-\s]?([0-5])\b", q, re.I)
+    return f"EF{max(int(x) for x in found)}" if found else None
+
+
+def parse_count(q: str | None) -> int | None:
+    if not q:
+        return None
+    m = re.search(r"\b(\d+)\b", q)
+    if m:
+        return int(m.group(1))
+    words = "|".join(NUMBER_WORDS)
+    m = re.search(rf"\b({words})\b", q, re.I)
+    return NUMBER_WORDS[m.group(1).lower()] if m else None
+
+
+_KIND_WORDS = {
+    "injuries": r"injur\w*",
+    "deaths": r"(?:fatal\w*|deaths?|killed|died|dead)",
+}
+
+
+def negates(q: str | None, kind: str) -> bool:
+    """True if the quote states that none of this casualty type occurred."""
+    if not q:
+        return False
+    kw = _KIND_WORDS[kind]
+    neg = r"\b(?:no|none|zero|0|without)\b"
+    # negation word followed (within the same clause list) by the casualty word
+    return bool(re.search(rf"{neg}(?:(?!\bbut\b)[^.;]){{0,60}}?\b{kw}", q, re.I)) and not re.search(r"unknown", q, re.I)
