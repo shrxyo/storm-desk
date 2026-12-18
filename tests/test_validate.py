@@ -93,3 +93,20 @@ def test_lanes_closed_due_to_high_water_is_not_damage():
     t = "Portions of lanes were closed on several highways due to high water."
     rec, _ = validate_record({"damaged": [{"value": "roads", "quote": t}], "summary": "x"}, t, "X")
     assert rec["damaged"] == []
+
+
+def test_possible_misses_flags_empty_fields_mentioned_in_text():
+    from storm.validate import possible_misses
+    rec, _ = validate_record({"summary": "x"}, ZOO_TEXT, "X")
+    m = possible_misses(rec, ZOO_TEXT)
+    assert "property_damage_usd" in m and "wind_speed_mph" in m and "injuries" in m
+    assert "tornado_rating" not in m and "hail_size_in" not in m
+    assert possible_misses(copy.deepcopy(ZOO_RECORD), ZOO_TEXT) == []
+
+
+def test_snow_depth_is_not_hail():
+    from storm.normalize import parse_hail_in
+    assert parse_hail_in("between 8 and 10 inches of snow") is None
+    assert parse_hail_in("9.1 inches of snow was observed") is None
+    assert parse_hail_in("2.5 inches of rain fell") is None
+    assert parse_hail_in("hail up to 2 inches in diameter") == 2.0

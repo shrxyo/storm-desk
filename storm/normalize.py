@@ -51,7 +51,8 @@ def parse_hail_in(q: str | None) -> float | None:
         return None
     vals = []
     word_nums = "|".join(k for k in NUMBER_WORDS if k not in ("a", "an", "zero", "dozen"))
-    for m in re.finditer(rf"(\d+(?:\.\d+)?|{word_nums})\s*(?:-|\s)?inch(?:es)?", q, re.I):
+    not_hail = r"(?!\s+of\s+(?:new\s+)?(?:snow|rain|water|ice|sleet|precipitation|accumulation))"
+    for m in re.finditer(rf"(\d+(?:\.\d+)?|{word_nums})\s*(?:-|\s)?inch(?:es)?\b{not_hail}", q, re.I):
         t = m.group(1).lower()
         vals.append(float(t) if t[0].isdigit() else float(NUMBER_WORDS[t]))
     low = q.lower()

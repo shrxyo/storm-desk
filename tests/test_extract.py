@@ -65,3 +65,11 @@ def test_failed_report_is_skipped_not_fatal(tmp_path, monkeypatch):
     failed = extract.run(ids=["SD-0001", "SD-0002", "SD-0003"], out_path=out, log_path=tmp_path / "v.jsonl", rpm=0, workers=2)
     assert failed == ["SD-0002"]
     assert [json.loads(l)["id"] for l in out.read_text().splitlines()] == ["SD-0001", "SD-0003"]
+
+
+def test_log_includes_possible_misses(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm, "call_json", lambda p, s, cache_key=None: {"summary": "x"})
+    log = tmp_path / "v.jsonl"
+    extract.run(ids=["SD-0001"], out_path=tmp_path / "r.jsonl", log_path=log, rpm=0)
+    entry = json.loads(log.read_text())
+    assert set(entry["possible_misses"]) == {"wind_speed_mph", "tornado_rating"}

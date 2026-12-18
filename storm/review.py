@@ -8,22 +8,10 @@ import re
 
 from .data import ROOT, load_records, load_reports
 from .extract import LOG_JSONL
-
-PATTERNS = {
-    "property_damage_usd": r"\$\s?\d",
-    "wind_speed_mph": r"\d\s*(mph|miles per hour|knots?|kts?)\b",
-    "tornado_rating": r"\bEF[-\s]?[0-5]\b",
-    "deaths": r"\b(killed|fatal\w*|died|deaths?)\b",
-    "injuries": r"\binjur\w*",
-    "hail_size_in": r"(\d+(\.\d+)?\s*inch\w*\s*(diameter|hail)|\bhail\b[^.]{0,60}\b(penny|nickel|quarter|half dollar|ping ?pong|golf ?ball|egg|tennis ball|baseball|softball|grapefruit|dvd)s?)",
-}
-
+from .validate import possible_misses
 
 def flags(rec: dict, text: str, notes: list[str], county: str = "") -> list[str]:
-    out = []
-    for field, pat in PATTERNS.items():
-        if rec[field]["value"] is None and re.search(pat, text, re.I):
-            out.append(f"{field} is empty but the text mentions it")
+    out = [f"{field} is empty but the text mentions it" for field in possible_misses(rec, text)]
     out += [f"validator: {n}" for n in notes]
     if len(text) > 1500:
         out.append("long report")

@@ -25,3 +25,7 @@ Prompts given to the coding agent (Claude Code), in order.
 > SD0007: Leave it as high wind. Do not claim it as an event until explicitly mentioned.
 > SD0009: Roads are temporarily closed because of the floods, so its not road damage until the said damage is explained in detail.
 > I will add a groq api key as it has a higher daily limit.
+
+## 6. Event-type rulings and log review
+> 1. Option B  2. Sure. I think it should be a flash flood
+> I would also like to see the finished validation_log.jsonl before running it on the entire dataset. Because the model seems to miss a few important numbers from the report.

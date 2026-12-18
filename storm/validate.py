@@ -143,3 +143,21 @@ def validate_record(draft: dict, text: str, rid: str) -> tuple[dict, list[str]]:
         else:
             rec[field] = _check_scalar(field, draft.get(field), text, notes)
     return rec, notes
+
+
+# Text patterns that suggest a field is stated; used to flag possible misses for human review.
+MENTION_PATTERNS = {
+    "deaths": r"\b(killed|fatal\w*|died|deaths?)\b",
+    "injuries": r"\binjur\w*",
+    "property_damage_usd": r"\$\s?\d",
+    "hail_size_in": (r"(\d+(\.\d+)?\s*inch\w*\s*(in\s+)?(diameter|hail)|\bhail\b[^.]{0,60}\b(penny|nickel|quarter|"
+                     r"half dollar|ping ?pong|golf ?ball|egg|tennis ball|baseball|softball|grapefruit|dvd)s?)"),
+    "wind_speed_mph": r"\d\s*(mph|miles per hour|knots?|kts?)\b",
+    "tornado_rating": r"\bEF[-\s]?[0-5]\b",
+}
+
+
+def possible_misses(rec: dict, text: str) -> list[str]:
+    """Fields left empty although the text mentions something of that kind."""
+    return [f for f, pat in MENTION_PATTERNS.items()
+            if rec[f]["value"] is None and re.search(pat, text, re.I)]
