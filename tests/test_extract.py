@@ -42,3 +42,26 @@ def test_overrides_applied_and_validated(tmp_path, monkeypatch):
     extract.run(ids=["SD-0001"], out_path=out, log_path=tmp_path / "v.jsonl", overrides_path=ov, rpm=0)
     rec = json.loads(out.read_text())
     assert rec["tornado_rating"] == {"value": "EF2", "quote": "An EF-2 tornado"}
+
+
+def test_parallel_workers_keep_csv_order(tmp_path, monkeypatch):
+    import random, time as _t
+    def fake(prompt, schema, cache_key=None):
+        _t.sleep(random.random() / 50); return {"summary": cache_key}
+    monkeypatch.setattr(llm, "call_json", fake)
+    ids = ["SD-0005", "SD-0001", "SD-0003", "SD-0002", "SD-0004"]
+    out = tmp_path / "r.jsonl"
+    extract.run(ids=ids, out_path=out, log_path=tmp_path / "v.jsonl", rpm=0, workers=4)
+    assert [json.loads(l)["id"] for l in out.read_text().splitlines()] == sorted(ids)
+
+
+def test_failed_report_is_skipped_not_fatal(tmp_path, monkeypatch):
+    def fake(prompt, schema, cache_key=None):
+        if cache_key.endswith("SD-0002"):
+            raise llm.LLMError("503")
+        return {"summary": "ok"}
+    monkeypatch.setattr(llm, "call_json", fake)
+    out = tmp_path / "r.jsonl"
+    failed = extract.run(ids=["SD-0001", "SD-0002", "SD-0003"], out_path=out, log_path=tmp_path / "v.jsonl", rpm=0, workers=2)
+    assert failed == ["SD-0002"]
+    assert [json.loads(l)["id"] for l in out.read_text().splitlines()] == ["SD-0001", "SD-0003"]

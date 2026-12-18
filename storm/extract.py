@@ -4,7 +4,9 @@ Usage: python -m storm.extract [--ids SD-0001,SD-0002] [--limit N] [--rpm 10]
 """
 import argparse
 import json
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from . import llm
@@ -118,34 +120,66 @@ def _apply_overrides(draft: dict, overrides: list[dict]) -> dict:
 
 
 def run(ids=None, limit=None, out_path=RECORDS_JSONL, log_path=LOG_JSONL,
-        overrides_path=OVERRIDES_JSON, rpm=10) -> None:
+        overrides_path=OVERRIDES_JSON, rpm=10, workers=4) -> list[str]:
+    """Extract the chosen reports. Merges into any existing out_path file (CSV order kept).
+    Returns the ids that failed (their previous record, if any, is kept)."""
     reports = load_reports()
     wanted = [i for i in reports if (ids is None or i in set(ids))]
     if limit:
         wanted = wanted[:limit]
     overrides = _load_overrides(overrides_path)
     gap = 60.0 / rpm if rpm else 0.0
-    records, logs = [], []
-    for n, rid in enumerate(wanted, 1):
+    lock = threading.Lock()
+    next_slot = [time.time()]
+
+    def one(rid: str):
         row = reports[rid]
         key = f"{PROMPT_VERSION}-{rid}"
-        cached = (llm.CACHE_DIR / f"{key}.json").exists()
-        t0 = time.time()
+        if not (llm.CACHE_DIR / f"{key}.json").exists() and gap:
+            with lock:  # global pacing across workers
+                wait = next_slot[0] - time.time()
+                next_slot[0] = max(next_slot[0], time.time()) + gap
+            if wait > 0:
+                time.sleep(wait)
         draft = llm.call_json(build_prompt(row), RECORD_SCHEMA, cache_key=key)
         draft = _apply_overrides(dict(draft), overrides.get(rid, []))
-        rec, notes = validate_record(draft, row["text"], rid)
-        records.append(rec)
-        logs.append({"id": rid, "notes": notes})
-        print(f"[{n}/{len(wanted)}] {rid} {'(cached) ' if cached else ''}{len(notes)} notes", flush=True)
-        if not cached and gap:
-            time.sleep(max(0.0, gap - (time.time() - t0)))
-    with open(out_path, "w", encoding="utf-8") as f:
-        for r in records:
+        return validate_record(draft, row["text"], rid)
+
+    old_records = {r["id"]: r for r in _read_jsonl(out_path)}
+    old_logs = {r["id"]: r for r in _read_jsonl(log_path)}
+    failed = []
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = {pool.submit(one, rid): rid for rid in wanted}
+        for n, fut in enumerate(as_completed(futures), 1):
+            rid = futures[fut]
+            try:
+                rec, notes = fut.result()
+            except llm.LLMError as e:
+                failed.append(rid)
+                print(f"[{n}/{len(wanted)}] {rid} FAILED: {str(e)[:120]}", flush=True)
+                continue
+            old_records[rid] = rec
+            old_logs[rid] = {"id": rid, "notes": notes}
+            print(f"[{n}/{len(wanted)}] {rid} {len(notes)} notes", flush=True)
+
+    order = [i for i in reports if i in old_records]
+    _write_jsonl(out_path, [old_records[i] for i in order])
+    _write_jsonl(log_path, [old_logs[i] for i in order if i in old_logs])
+    print(f"wrote {len(order)} records to {out_path}; {len(failed)} failed")
+    return sorted(failed, key=list(reports).index)
+
+
+def _read_jsonl(path) -> list[dict]:
+    path = Path(path)
+    if not path.exists():
+        return []
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def _write_jsonl(path, rows: list[dict]) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    with open(log_path, "w", encoding="utf-8") as f:
-        for entry in logs:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    print(f"wrote {len(records)} records to {out_path}")
 
 
 def main() -> None:
@@ -153,8 +187,11 @@ def main() -> None:
     ap.add_argument("--ids")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--rpm", type=float, default=10)
+    ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
-    run(ids=a.ids.split(",") if a.ids else None, limit=a.limit, rpm=a.rpm)
+    failed = run(ids=a.ids.split(",") if a.ids else None, limit=a.limit, rpm=a.rpm, workers=a.workers)
+    if failed:
+        print("failed ids (re-run with --ids):", ",".join(failed))
 
 
 if __name__ == "__main__":
