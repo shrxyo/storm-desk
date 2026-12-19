@@ -54,8 +54,8 @@ Working style:
 
 ## Model limits (Groq free tier)
 
-- 100 requests a day per model and 8,000 tokens a minute, as observed on this key. One extraction uses about 2-3k tokens, so run 1 worker at 2 a minute.
-- The daily allowance seems to free up gradually, not all at once. A run that hits the cap skips those reports without retrying; run the same command again later.
+- Per model, read from Groq's own responses on 2026-12-19: 200,000 tokens a day, 100 requests a day, 8,000 tokens a minute. Extraction hits the **token** cap first (92 reports used nearly all of it), so run 1 worker at 2 a minute.
+- The daily allowance frees up gradually (about 8,300 tokens an hour), not all at once. A run that hits the cap skips those reports without retrying; run the same command again later.
 - Page questions use `openai/gpt-oss-20b` (`GROQ_QUERY_MODEL`), separate from extraction. Plans are cached in `cache/q-*.json`.
 - Changing the extraction prompt and bumping `PROMPT_VERSION` discards every cached draft, which costs 300 new requests.
 - `cache/` is git-ignored and is the only copy of the raw drafts. Don't delete it.
@@ -77,6 +77,10 @@ Working style:
   - Extreme Cold/Wind Chill: SD-0171. Dust Storm: SD-0096. Heavy Rain: SD-0087
   - Leave null: SD-0091, 0168, 0179
 - Whether `review.md` should flag an empty event type.
+- Which model answers page questions. The user wants a different API from Groq. Tested on `eval/questions.json` on 2026-12-19 (244 records):
+  - Gemini `gemini-3.1-flash-lite`: 8 of 14 with the current plan schema, 9 of 14 with every plan field required. With required fields, 4 of the 5 misses had the right figure but a different report count; the fifth found 1 of 10 bridge reports. About 1 s each, 15 requests a minute.
+  - Local Ollama `qwen2.5:3b-instruct`: 8 of 14, and 2 of 14 with required fields. Its misses drop filters and give wrong totals.
+  - Current `gpt-oss-20b` on Groq: 13 of 14 (on the first 152 records).
 
 ## Known gaps
 

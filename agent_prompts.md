@@ -73,3 +73,7 @@ Prompts given to the coding agent (Claude Code), in order.
 > Write a claude.md file to keep a track of all the context in this project. write up the updates of this project so far.
 
 > is it possible to run the extraction on the remaining reports?
+
+## 16. Model for questions
+
+> also, I want to use a different api for query answering. since groq is already being used for extraction, which good models (possibly through ollama or any open source) would you suggest?
