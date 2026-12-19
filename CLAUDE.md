@@ -63,7 +63,7 @@ Working style:
 
 ## Status (2026-12-19)
 
-- Extraction: 244 of 300 records committed. The rest wait on Groq's allowance.
+- Extraction: 245 of 300 records committed. The last 55 wait on Groq's token allowance.
 - Review: 24 reports approved, 12 flagged and waiting.
 - Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions: 13 of 14; the miss (average hail in Texas) gave the same average with a different report count.
 - App and page work. The report popup has not been click-tested.
@@ -108,6 +108,6 @@ Working style:
 **2026-12-19**
 - Applied the user's review: new validator rules plus overrides for SD-0072, SD-0122 and SD-0165.
 - Made extraction single-model, recorded the model per draft, and made it stop retrying at the daily cap.
-- Extracted 92 more reports (244 total). Added approvals so `review.md` lists only unapproved flags.
+- Extracted 93 more reports (245 total). Added approvals so `review.md` lists only unapproved flags.
 
 More detail: `docs/superpowers/specs/` (design), `docs/superpowers/plans/` (build plan), `agent_prompts.md` (every prompt).
