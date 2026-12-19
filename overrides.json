@@ -19,5 +19,152 @@
   "value": 2,
   "quote": "the cause of death for one individual in Tucson to be heat caused and one individual in Tucson's cause of death was heat contributed",
   "why": "user ruling 2026-12-19: heat-contributed deaths count too (caused 1 + contributed 1)"
+ },
+ {
+  "id": "SD-0036",
+  "field": "event_type",
+  "value": "Heavy Snow",
+  "quote": "An estimated 4 to 8 inches of snow",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0113",
+  "field": "event_type",
+  "value": "Heavy Snow",
+  "quote": "An observer measured 5 inches of snow",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0207",
+  "field": "event_type",
+  "value": "Heavy Snow",
+  "quote": "8-38 inches of snow from 5000 to 7000 feet",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0155",
+  "field": "event_type",
+  "value": "High Wind",
+  "quote": "reported wind gusts peaking at 107mph",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0202",
+  "field": "event_type",
+  "value": "High Wind",
+  "quote": "Sustained winds around 40 mph and wind gusts over 60 mph",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0288",
+  "field": "event_type",
+  "value": "Flood",
+  "quote": "Water has risen out of the banks of the Levisa Fork",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0171",
+  "field": "event_type",
+  "value": "Extreme Cold/Wind Chill",
+  "quote": "temperatures below 25F and wind chill values below 15F",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0096",
+  "field": "event_type",
+  "value": "Dust Storm",
+  "quote": "brownout conditions that reduced visibility to near zero",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0087",
+  "field": "event_type",
+  "value": "Heavy Rain",
+  "quote": "washed out the evening of April 28th from recent heavy rainfall",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0067",
+  "field": "event_type",
+  "value": "Thunderstorm Wind",
+  "quote": "at least a few large trees were uprooted",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0148",
+  "field": "event_type",
+  "value": "Thunderstorm Wind",
+  "quote": "A fence panel was blown down",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0203",
+  "field": "event_type",
+  "value": "Thunderstorm Wind",
+  "quote": "An anchored pergola was lifted and thrown into the neighbor's yard",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0222",
+  "field": "event_type",
+  "value": "Thunderstorm Wind",
+  "quote": "A large hardwood tree was blown down along Daysville Road",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0223",
+  "field": "event_type",
+  "value": "Thunderstorm Wind",
+  "quote": "A single wide manufactured home was blown off its cinder block foundation",
+  "why": "user decision 2026-12-19: event type from the weather or localized wind damage described"
+ },
+ {
+  "id": "SD-0091",
+  "field": "event_type",
+  "value": null,
+  "quote": null,
+  "why": "user decision 2026-12-19: weather type not stated, leave empty"
+ },
+ {
+  "id": "SD-0168",
+  "field": "event_type",
+  "value": null,
+  "quote": null,
+  "why": "user decision 2026-12-19: weather type not stated, leave empty"
+ },
+ {
+  "id": "SD-0179",
+  "field": "event_type",
+  "value": null,
+  "quote": null,
+  "why": "user decision 2026-12-19: weather type not stated, leave empty"
+ },
+ {
+  "id": "SD-0112",
+  "field": "injuries",
+  "value": 1,
+  "quote": "carried him into a tree, injuring him",
+  "why": "user decision 2026-12-19: one skier injured"
+ },
+ {
+  "id": "SD-0220",
+  "field": "injuries",
+  "value": 1,
+  "quote": "the skier reportedly only suffered minor injuries and significant bruising",
+  "why": "user decision 2026-12-19: one skier injured"
+ },
+ {
+  "id": "SD-0192",
+  "field": "injuries",
+  "value": 3,
+  "quote": "Three individuals were struck by lightning",
+  "why": "user decision 2026-12-19: three people struck, all survived"
+ },
+ {
+  "id": "SD-0096",
+  "field": "injuries",
+  "value": null,
+  "quote": null,
+  "why": "user decision 2026-12-19: the report says the number of injuries was unknown"
  }
 ]

@@ -48,3 +48,18 @@ def test_approving_an_unknown_id_is_an_error():
     import pytest
     with pytest.raises(ValueError, match="R9"):
         approve(["R9"], {}, {})
+
+
+def test_empty_event_type_is_flagged_unless_settled_by_an_override():
+    rec = dict(copy.deepcopy(ZOO_RECORD), id="R1", event_type={"value": None, "quote": None})
+    assert flags(rec, ZOO_TEXT, [], county="Maricopa") == ["event_type is empty"]
+    assert flags(rec, ZOO_TEXT, [], county="Maricopa", settled={"event_type"}) == []
+    reps = {"R1": {"text": ZOO_TEXT, "county": "Maricopa", "state": "Arizona"}}
+    assert build_review({"R1": rec}, reps, {})[1] == 1
+    assert build_review({"R1": rec}, reps, {}, settled={"R1": {"event_type"}})[1] == 0
+
+
+def test_settled_field_is_not_reported_as_missed():
+    rec = dict(copy.deepcopy(ZOO_RECORD), property_damage_usd={"value": None, "quote": None})
+    assert flags(rec, ZOO_TEXT, [], county="Maricopa") != []
+    assert flags(rec, ZOO_TEXT, [], county="Maricopa", settled={"property_damage_usd"}) == []

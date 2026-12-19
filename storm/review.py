@@ -9,7 +9,7 @@ import random
 import re
 
 from .data import ROOT, load_records, load_reports
-from .extract import LOG_JSONL
+from .extract import LOG_JSONL, OVERRIDES_JSON, _load_overrides
 from .schema import damaged_items
 from .validate import possible_misses
 
@@ -30,8 +30,11 @@ def approve(ids: list[str], records: dict, approved: dict) -> dict:
     return dict(sorted({**approved, **{i: fingerprint(records[i]) for i in ids}}.items()))
 
 
-def flags(rec: dict, text: str, notes: list[str], county: str = "") -> list[str]:
-    out = [f"{field} is empty but the text mentions it" for field in possible_misses(rec, text)]
+def flags(rec: dict, text: str, notes: list[str], county: str = "", settled: set[str] = frozenset()) -> list[str]:
+    """`settled`: fields a person already decided in overrides.json, including decisions to leave them empty."""
+    out = [f"{field} is empty but the text mentions it" for field in possible_misses(rec, text) if field not in settled]
+    if rec["event_type"]["value"] is None and "event_type" not in settled:
+        out.append("event_type is empty")
     out += [f"validator: {n}" for n in notes]
     if len(text) > 1500:
         out.append("long report")
@@ -56,15 +59,15 @@ def _fmt(rid: str, rec: dict, rep: dict, reasons: list[str]) -> str:
 
 
 def build_review(records: dict, reports: dict, notes: dict, approved: dict | None = None,
-                 spot_checks: int = 0) -> tuple[str, int]:
-    approved = approved or {}
+                 spot_checks: int = 0, settled: dict | None = None) -> tuple[str, int]:
+    approved, settled = approved or {}, settled or {}
     flagged, clean, done = [], [], 0
     for rid, rec in records.items():
         if approved.get(rid) == fingerprint(rec):
             done += 1
             continue
         rep = reports[rid]
-        f = flags(rec, rep["text"], notes.get(rid, []), rep.get("county", ""))
+        f = flags(rec, rep["text"], notes.get(rid, []), rep.get("county", ""), settled.get(rid, set()))
         (flagged if f else clean).append((rid, f))
     spot = random.Random(0).sample(clean, min(spot_checks, len(clean)))
     extra = f" + {len(spot)} spot checks" if spot else ""
@@ -91,7 +94,8 @@ def main() -> None:
         for line in LOG_JSONL.read_text(encoding="utf-8").splitlines():
             e = json.loads(line)
             notes[e["id"]] = e["notes"]
-    md, n = build_review(records, load_reports(), notes, approved, args.spot_checks)
+    settled = {rid: {o["field"] for o in os_} for rid, os_ in _load_overrides(OVERRIDES_JSON).items()}
+    md, n = build_review(records, load_reports(), notes, approved, args.spot_checks, settled)
     (ROOT / "review.md").write_text(md, encoding="utf-8")
     print(f"review.md: {n} flagged records, {len(approved)} approved")
 

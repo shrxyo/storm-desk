@@ -12,9 +12,9 @@ Take-home project: extract a structured record from each of 300 NOAA storm repor
 ## How it works
 
 1. **Extract** (`storm/extract.py`): the model drafts a record per report. Raw drafts are cached in `cache/v4-<id>.json`, so a re-run makes no API call for those reports. `records.jsonl` is written only when the run ends.
-2. **Override** (`overrides.json`): one-off human corrections, applied to the draft before validation.
+2. **Override** (`overrides.json`): one-off human decisions, applied to the draft before validation. A null override means "leave it empty", and `review.md` stops flagging that field.
 3. **Validate** (`storm/validate.py`, `storm/normalize.py`): plain Python. Quotes must be word for word, and each value is re-derived from its own quote. Anything unverifiable becomes a null pair. Changes are logged in `validation_log.jsonl` (git-ignored).
-4. **Review** (`storm/review.py`): writes `review.md` (git-ignored) with flagged records that aren't approved yet. Approvals are in `approved.json`; a report returns only if its values or quotes change.
+4. **Review** (`storm/review.py`): writes `review.md` (git-ignored) with flagged records that aren't approved yet, including any with no event type. Approvals are in `approved.json`; a report returns only if its values or quotes change.
 5. **Answer** (`storm/query.py`, `storm/answer.py`, `storm/api.py`): the model turns a question into a query plan (search / aggregate / unsupported). Python does all searching and arithmetic and returns report ids and quotes. The model never calculates.
 6. **Page** (`static/index.html`): React + htm + Leaflet from a CDN, no build step. In htm, `style` must be an object and classes use `className`; a string style crashes the page.
 7. **Evaluate** (`storm/evaluate.py`): scores records against `eval/gold_records.json` (26 reports) and question plans against `eval/questions.json` (14 questions).
@@ -40,13 +40,15 @@ Records:
 - Every field except `summary` is a `{value, quote}` pair; both are null when the report doesn't say it. That includes `damaged`: a null pair, never `[]`.
 - A closure (snow, visibility, high water) is not damage. Trees that fell and blocked a road are damaged trees.
 - Short, localized wind-damage reports are Thunderstorm Wind, as in the assignment's example. Widespread or long-lasting wind is High Wind. SD-0007 stays High Wind.
+- Event type is filled when the text describes the weather or localized wind damage, and left null when neither is stated (SD-0091, 0168, 0179).
+- People struck by lightning who survive count as injured (SD-0192 = 3). "Number of injuries was unknown" stays null (SD-0096).
 - Street flooding and high water on roads are Flash Flood. Rainfall totals are Heavy Rain (the allowed list has no "Rainfall").
 - One death or injury described without a number ("pronounced dead", "was badly injured") counts as 1.
 - Heat-caused and heat-contributed deaths both count.
 - Property damage is the sum of all costs stated.
 
 Working style:
-- Extraction uses `openai/gpt-oss-120b` only, with no fallback model.
+- Extraction uses `openai/gpt-oss-120b` only, with no fallback model. Page questions stay on `openai/gpt-oss-20b`.
 - Keep the first 152 records as they are, although some came from another model (see Known gaps).
 - `review.md` shows only currently flagged reports that aren't approved.
 - `PLAN.md` has no per-step time estimates.
@@ -64,23 +66,21 @@ Working style:
 ## Status (2026-12-19)
 
 - Extraction: 246 of 300 records committed. The last 54 wait on Groq's token allowance.
-- Review: 24 reports approved, 12 flagged and waiting.
+- Review: 24 reports approved, 9 flagged and waiting.
 - Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions: 13 of 14; the miss (average hail in Texas) gave the same average with a different report count.
 - App and page work. The report popup has not been click-tested.
 
 ## Open decisions (waiting on the user)
 
-- Injuries. Suggested: SD-0112 = 1, SD-0220 = 1, SD-0192 = 3 (three struck, injuries described for two), SD-0096 stays null ("number of injuries was unknown").
-- 17 records have no event type, and `review.md` doesn't flag that. Suggested:
-  - Thunderstorm Wind (localized wind-damage ruling): SD-0067, 0148, 0203, 0222, 0223
-  - Heavy Snow: SD-0036, 0113, 0207. High Wind: SD-0155, 0202. Flood: SD-0288
-  - Extreme Cold/Wind Chill: SD-0171. Dust Storm: SD-0096. Heavy Rain: SD-0087
-  - Leave null: SD-0091, 0168, 0179
-- Whether `review.md` should flag an empty event type.
-- Which model answers page questions. The user wants a different API from Groq. Tested on `eval/questions.json` on 2026-12-19 (244 records):
-  - Gemini `gemini-3.1-flash-lite`: 8 of 14 with the current plan schema, 9 of 14 with every plan field required. With required fields, 4 of the 5 misses had the right figure but a different report count; the fifth found 1 of 10 bridge reports. About 1 s each, 15 requests a minute.
-  - Local Ollama `qwen2.5:3b-instruct`: 8 of 14, and 2 of 14 with required fields. Its misses drop filters and give wrong totals.
-  - Current `gpt-oss-20b` on Groq: 13 of 14 (on the first 152 records).
+- The 9 flagged records in `review.md`; the user will review them later.
+
+## Question model tests (2026-12-19, `eval/questions.json`)
+
+The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
+
+- Gemini `gemini-3.1-flash-lite`: 8 of 14 with the current plan schema, 9 of 14 with every plan field required. With required fields, 4 of the 5 misses had the right figure but a different report count; the fifth found 1 of 10 bridge reports. About 1 s each, 15 requests a minute.
+- Local Ollama `qwen2.5:3b-instruct`: 8 of 14, and 2 of 14 with required fields. Its misses drop filters and give wrong totals.
+- Current `gpt-oss-20b` on Groq: 13 of 14 (on the first 152 records).
 
 ## Known gaps
 
@@ -90,7 +90,7 @@ Working style:
 
 ## Remaining work
 
-1. Settle the open decisions, finish extraction, and review the new flagged records.
+1. Extract the last 54 reports, then review the flagged records.
 2. Hand-check about 10 unreviewed reports for a fair accuracy estimate.
 3. Fix the "tornadoes" search bug.
 4. README: Groq setup (it still says Gemini), overrides, the mixed-model note, known gaps, three "what I'd do next" lines. `run.sh` also still asks for a Gemini key.
@@ -106,7 +106,7 @@ Working style:
 - Gave page questions their own model and cached their plans. Built the evaluation.
 
 **2026-12-19**
-- Applied the user's review: new validator rules plus overrides for SD-0072, SD-0122 and SD-0165.
+- Applied the user's review: new validator rules plus overrides for SD-0072, SD-0122 and SD-0165. Later settled 17 empty event types and 4 injury counts the same way.
 - Made extraction single-model, recorded the model per draft, and made it stop retrying at the daily cap.
 - Extracted 94 more reports (246 total). Added approvals so `review.md` lists only unapproved flags.
 

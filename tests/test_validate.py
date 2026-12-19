@@ -177,3 +177,9 @@ def test_heat_contributed_deaths_count_too():  # SD-0072: user ruling 2026-12-19
          "in Tucson's cause of death was heat contributed")
     assert _v("SD-0072", deaths={"value": 2, "quote": q})["deaths"]["value"] == 2
     assert _v("SD-0072", deaths={"value": 3, "quote": q})["deaths"]["value"] == 1  # sum must match exactly, else first count
+
+
+def test_one_person_suffering_injuries_counts_as_one():  # SD-0220, SD-0112
+    q = "the skier reportedly only suffered minor injuries and significant bruising"
+    assert _v("SD-0220", injuries={"value": 1, "quote": q})["injuries"]["value"] == 1
+    assert _v("SD-0112", injuries={"value": 1, "quote": "injuring him"})["injuries"]["value"] == 1

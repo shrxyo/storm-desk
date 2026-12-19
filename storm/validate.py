@@ -81,7 +81,7 @@ _DERIVE = object()
 _ONE_PERSON = {
     "deaths": re.compile(r"\b(died|drowned|was killed|pronounced dead|was found dead|body was (?:recovered|found)|"
                          r"(?:his|her) body|lost (?:his|her) life|fatally)\b", re.I),
-    "injuries": re.compile(r"\b(?:was|is) (?:\w+ ){0,2}injured\b", re.I),
+    "injuries": re.compile(r"\b(?:(?:was|is) (?:\w+ ){0,2}injured|suffered (?:\w+ ){0,3}injur(?:y|ies)|injuring (?:him|her))\b", re.I),
 }
 _PLURAL = re.compile(r"\b(were|people|persons|several|many|multiple|victims|individuals|both|they|their)\b", re.I)
 

@@ -77,3 +77,9 @@ Prompts given to the coding agent (Claude Code), in order.
 ## 16. Model for questions
 
 > also, I want to use a different api for query answering. since groq is already being used for extraction, which good models (possibly through ollama or any open source) would you suggest?
+
+## 17. Question model stays; corrections approved
+
+> in that case, lets not move the questions to gemini flash and lets keep it to gpt-oss-20b. on point 2: yes, that should work. on point 1: I will review the md file later.
+>
+> give me an update on how many reports have been extracted so far.
