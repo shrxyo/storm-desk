@@ -65,3 +65,11 @@ Prompts given to the coding agent (Claude Code), in order.
 ## 14. Finish extraction
 
 > go with option 2 (keep the 152, extract the remaining 148 on gpt-oss-120b only)
+
+## 15. Review list and project context
+
+> can you explain why review.md still has the reports that i have already approved? please keep review.md clean to only currently flagged reports.
+
+> Write a claude.md file to keep a track of all the context in this project. write up the updates of this project so far.
+
+> is it possible to run the extraction on the remaining reports?
