@@ -92,3 +92,13 @@ def test_cache_file_records_which_model_answered(groq, monkeypatch):
     assert _j.loads((llm.CACHE_DIR / "k2.json").read_text())["_model"] == "model-a"
     assert llm.call_json("p", {}, cache_key="k2") == {"a": 1}   # served from cache, without the marker
     assert llm.cached_model("k2") == "model-a" and llm.cached_model("missing") is None
+
+
+def test_daily_limit_fails_fast_without_retries(groq, monkeypatch):
+    def post(url, headers, json, timeout):
+        groq.append(1)
+        return FakeResp(429, {"error": {"message": "Rate limit reached for model `m` on requests per day (RPD): Limit 1000"}})
+    monkeypatch.setattr(llm.httpx, "post", post)
+    with pytest.raises(llm.LLMError, match="daily limit"):
+        llm.call_json("p", {}, models=["m"])
+    assert len(groq) == 1

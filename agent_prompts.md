@@ -61,3 +61,7 @@ Prompts given to the coding agent (Claude Code), in order.
 > make contributing factor also into death count.
 
 > also, werent you using a qwen model for extraction? just confirming
+
+## 14. Finish extraction
+
+> go with option 2 (keep the 152, extract the remaining 148 on gpt-oss-120b only)

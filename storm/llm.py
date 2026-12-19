@@ -104,6 +104,8 @@ def _groq_json(prompt: str, schema: dict, models: list[str] | None = None) -> di
                     return json.loads(r.json()["choices"][0]["message"]["content"]), model
                 except (KeyError, IndexError, TypeError, json.JSONDecodeError) as e:
                     last = e
+            elif r.status_code == 429 and "per day" in r.text and len(names) == 1:
+                raise LLMError(f"daily limit reached for {model}; try again after Groq's daily reset")
             elif r.status_code in RETRYABLE:
                 last = f"{r.status_code} {r.text[:200]}"
             else:
