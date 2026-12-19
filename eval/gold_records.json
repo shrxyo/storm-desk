@@ -1,5 +1,5 @@
 {
- "about": "Hand-checked values for 26 reports, read from the report text only (not from the model's output). Fields: value only, null when the report doesn't say it; damaged = categories (empty = nothing damaged). _check explains judgment calls; PENDING items wait on the review.md decisions.",
+ "about": "Hand-checked values for 26 reports, read from the report text only (not from the model's output). Fields: value only, null when the report doesn't say it; damaged = categories (empty = nothing damaged). _check explains judgment calls; Contested values were settled in the user's review on 2026-12-19.",
  "records": {
   "SD-0003": {
    "event_type": "High Wind",
@@ -42,7 +42,7 @@
    "wind_speed_mph": null,
    "tornado_rating": null,
    "damaged": [],
-   "_check": "PENDING YOUR DECISION: drowning implies 1 death though no number is written"
+   "_check": "user review 2026-12-19: a recorded death by drowning (1)"
   },
   "SD-0023": {
    "event_type": "Tornado",
@@ -69,7 +69,8 @@
    "hail_size_in": 5.2,
    "wind_speed_mph": null,
    "tornado_rating": null,
-   "damaged": []
+   "damaged": [],
+   "_check": "user review 2026-12-19: hail 5.20 in"
   },
   "SD-0040": {
    "event_type": "Heat",
@@ -80,7 +81,7 @@
    "wind_speed_mph": null,
    "tornado_rating": null,
    "damaged": [],
-   "_check": "PENDING YOUR DECISION: 'two individuals' = 2 deaths (validator lowered to 1); Heat vs Excessive Heat (Moderate HeatRisk, 102F)"
+   "_check": "user review 2026-12-19: two deaths"
   },
   "SD-0056": {
    "event_type": "Wildfire",
@@ -93,7 +94,7 @@
    "damaged": [
     "bridges"
    ],
-   "_check": "PENDING YOUR DECISION: $13.2M replacement + $2.65M debris removal = $15.85M (validator kept $13.2M)"
+   "_check": "user review 2026-12-19: property damage = sum of all expenses, $13.2M + $2.65M"
   },
   "SD-0061": {
    "event_type": "Flash Flood",
@@ -105,10 +106,9 @@
    "tornado_rating": null,
    "damaged": [
     "homes",
-    "vehicles",
-    "other"
+    "vehicles"
    ],
-   "_check": "deaths null: 'some dead' gives no number; vehicles = water inside cars; other = homeless camp swept away"
+   "_check": "user review 2026-12-19: damaged as extracted (homes, vehicles)"
   },
   "SD-0066": {
    "event_type": "Thunderstorm Wind",
@@ -120,18 +120,19 @@
    "tornado_rating": null,
    "damaged": [
     "trees"
-   ]
+   ],
+   "_check": "user review 2026-12-19: 2 injuries"
   },
   "SD-0072": {
-   "event_type": "Excessive Heat",
-   "deaths": 2,
+   "event_type": "Heat",
+   "deaths": 1,
    "injuries": null,
    "property_damage_usd": null,
    "hail_size_in": null,
    "wind_speed_mph": null,
    "tornado_rating": null,
    "damaged": [],
-   "_check": "PENDING YOUR DECISION: one heat-caused + one heat-contributed = 2 deaths (validator lowered to 1)"
+   "_check": "user review 2026-12-19: 1 death: heat-caused counts, heat-contributed does not; event type accepted as extracted (Heat)"
   },
   "SD-0079": {
    "event_type": "Rip Current",
@@ -142,7 +143,7 @@
    "wind_speed_mph": null,
    "tornado_rating": null,
    "damaged": [],
-   "_check": "PENDING YOUR DECISION: 'the victim was pronounced dead' = 1 death"
+   "_check": "user review 2026-12-19: 1 death (pronounced dead)"
   },
   "SD-0083": {
    "event_type": "Tornado",
@@ -168,11 +169,15 @@
    "hail_size_in": null,
    "wind_speed_mph": null,
    "tornado_rating": null,
-   "damaged": [],
-   "_check": "light glaze on trees and cars is not damage"
+   "damaged": [
+    "other",
+    "trees",
+    "vehicles"
+   ],
+   "_check": "user review 2026-12-19: accepted as extracted"
   },
   "SD-0106": {
-   "event_type": "Heavy Rain",
+   "event_type": "Flash Flood",
    "deaths": null,
    "injuries": null,
    "property_damage_usd": 105000000,
@@ -182,7 +187,7 @@
    "damaged": [
     "other"
    ],
-   "_check": "other = 'structures' (type not stated)"
+   "_check": "user review 2026-12-19: extraction accepted (Flash Flood)"
   },
   "SD-0114": {
    "event_type": "Drought",
@@ -200,13 +205,14 @@
    "injuries": null,
    "property_damage_usd": null,
    "hail_size_in": null,
-   "wind_speed_mph": 77.05,
+   "wind_speed_mph": 60,
    "tornado_rating": null,
    "damaged": [
-    "trees",
-    "businesses"
+    "businesses",
+    "other",
+    "trees"
    ],
-   "_check": "wind: 67 kt x 1.15 = 77.05 mph (tug boat) beats the 60 mph airport gust"
+   "_check": "user review 2026-12-19: extraction accepted (60 mph; businesses, other, trees)"
   },
   "SD-0122": {
    "event_type": "Heavy Rain",
@@ -216,7 +222,8 @@
    "hail_size_in": null,
    "wind_speed_mph": null,
    "tornado_rating": null,
-   "damaged": []
+   "damaged": [],
+   "_check": "user review 2026-12-19: rainfall -> Heavy Rain"
   },
   "SD-0128": {
    "event_type": "Tornado",
@@ -250,10 +257,11 @@
    "wind_speed_mph": 60,
    "tornado_rating": null,
    "damaged": [
-    "trees",
-    "power lines"
+    "other",
+    "power lines",
+    "trees"
    ],
-   "_check": "PENDING YOUR DECISION: downed trees and power lines are damage even where they also closed roads"
+   "_check": "user review 2026-12-19: closure isn't damage, but fallen trees are damaged trees"
   },
   "SD-0151": {
    "event_type": "Flood",
@@ -266,14 +274,15 @@
    "damaged": []
   },
   "SD-0154": {
-   "event_type": "Heavy Snow",
+   "event_type": "Winter Storm",
    "deaths": null,
    "injuries": null,
    "property_damage_usd": null,
    "hail_size_in": null,
    "wind_speed_mph": null,
    "tornado_rating": null,
-   "damaged": []
+   "damaged": [],
+   "_check": "user review 2026-12-19: accepted as extracted"
   },
   "SD-0158": {
    "event_type": "Tornado",
@@ -281,7 +290,7 @@
    "injuries": null,
    "property_damage_usd": null,
    "hail_size_in": null,
-   "wind_speed_mph": 210,
+   "wind_speed_mph": 266,
    "tornado_rating": "EF5",
    "damaged": [
     "farm buildings",
@@ -289,7 +298,7 @@
     "trees",
     "other"
    ],
-   "_check": "deaths 0 is written ('0 fatalities'); other = train cars, cell tower"
+   "_check": "user review 2026-12-19: extraction accepted (266 mph)"
   },
   "SD-0161": {
    "event_type": "Dust Storm",
@@ -310,7 +319,7 @@
    "wind_speed_mph": null,
    "tornado_rating": null,
    "damaged": [],
-   "_check": "PENDING YOUR DECISION: guide died (1), skier injured (1)"
+   "_check": "user review 2026-12-19: 1 death (the guide), 1 injury (the skier)"
   }
  }
 }

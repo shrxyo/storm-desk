@@ -5,7 +5,7 @@ quote. Anything that can't be verified becomes {"value": None, "quote": None}.
 """
 import re
 
-from .normalize import negates, parse_count, parse_ef, parse_hail_in, parse_usd, parse_wind_mph
+from .normalize import negates, parse_count, parse_ef, parse_hail_in, parse_usd, parse_wind_mph, usd_amounts
 from .schema import DAMAGE_CATEGORIES, EVENT_TYPES, FIELD_ORDER
 
 NULL = {"value": None, "quote": None}
@@ -44,9 +44,31 @@ def find_quote(text: str, quote: str | None) -> str | None:
     nq, _ = _normalized(quote.strip())
     nq = nq.strip()
     pos = nt.find(nq)
-    if pos < 0 or not nq:
+    if pos >= 0 and nq:
+        return text[idx[pos]: idx[pos + len(nq) - 1] + 1]
+    return _find_elided(text, quote)
+
+
+_ELLIPSIS = re.compile(r"\s*(?:\.\.\.|\u2026)\s*")
+MAX_ELIDED_SPAN = 300
+
+
+def _find_elided(text: str, quote: str) -> str | None:
+    """A quote shortened with '...': each part must appear in order; return the full span of the
+    text it covers (verbatim), if that span is short enough to still be a quote."""
+    parts = [p for p in _ELLIPSIS.split(quote.strip()) if p.strip()]
+    if len(parts) < 2:
         return None
-    return text[idx[pos]: idx[pos + len(nq) - 1] + 1]
+    start = end = None
+    for part in parts:
+        found = find_quote(text[end or 0:], part)
+        if found is None:
+            return None
+        at = text.index(found, end or 0)
+        start = at if start is None else start
+        end = at + len(found)
+    span = text[start:end]
+    return span if len(span) <= MAX_ELIDED_SPAN else None
 
 
 def _same(a, b) -> bool:
@@ -55,10 +77,26 @@ def _same(a, b) -> bool:
     return a == b
 
 
+_DERIVE = object()
+_ONE_PERSON = {
+    "deaths": re.compile(r"\b(died|drowned|was killed|pronounced dead|was found dead|body was (?:recovered|found)|"
+                         r"(?:his|her) body|lost (?:his|her) life|fatally)\b", re.I),
+    "injuries": re.compile(r"\b(?:was|is) (?:\w+ ){0,2}injured\b", re.I),
+}
+_PLURAL = re.compile(r"\b(were|people|persons|several|many|multiple|victims|individuals|both|they|their)\b", re.I)
+
+
+def _one_person(quote: str, field: str) -> bool:
+    """One person died / was injured, without a number: 'The victim was pronounced dead'."""
+    return bool(_ONE_PERSON[field].search(quote)) and not _PLURAL.search(quote)
+
+
 def _check_scalar(field: str, pair, text: str, notes: list[str]) -> dict:
     if not isinstance(pair, dict):
         return dict(NULL)
     value, quote = pair.get("value"), pair.get("quote")
+    if value is None and quote is not None and field != "event_type":
+        value = _DERIVE  # the model quoted the number but left the value empty: read it from the quote
     if value is None or quote is None:
         if value is not None or quote is not None:
             notes.append(f"{field}: nulled, half-empty pair")
@@ -75,11 +113,25 @@ def _check_scalar(field: str, pair, text: str, notes: list[str]) -> dict:
             return dict(NULL)
         return {"value": canon, "quote": exact}
 
+    # an elided quote is checked on the words the model chose; the full span is what gets stored
+    said = " ".join(_ELLIPSIS.split(str(quote))) if exact != quote and _ELLIPSIS.search(str(quote)) else exact
     if field in ("deaths", "injuries"):
-        derived = 0 if negates(exact, field) else parse_count(exact)
+        derived = 0 if negates(said, field) else parse_count(said)
+        if derived is None and value == 1 and _one_person(said, field):
+            derived = 1  # user ruling: "pronounced dead", "body was recovered" is one recorded death
     else:
-        derived = _PARSERS[field](exact)
+        derived = _PARSERS[field](said)
+        if field == "property_damage_usd":
+            amounts = usd_amounts(said)
+            if len(amounts) > 1 and isinstance(value, (int, float)) and _same(sum(amounts), value):
+                derived = int(sum(amounts)) if sum(amounts) == int(sum(amounts)) else sum(amounts)  # user ruling: sum of stated costs
 
+    if value is _DERIVE:
+        if derived is None:
+            notes.append(f"{field}: nulled, half-empty pair")
+            return dict(NULL)
+        notes.append(f"{field}: value read from quote")
+        value = derived
     if derived is None:
         notes.append(f"{field}: nulled, value {value!r} not supported by quote")
         return dict(NULL)
@@ -92,7 +144,7 @@ def _check_scalar(field: str, pair, text: str, notes: list[str]) -> dict:
 
 _CLOSURE = re.compile(r"\b(clos(ed|ure|ures|ing)|shut down|impassable|blocked)\b", re.I)
 _PHYSICAL = re.compile(r"\b(damag\w*|destroy\w*|wash(ed)? out|washed away|collaps\w*|crack\w*|debris|"
-                       r"uproot\w*|snapped|down(ed)?|blown|torn|ripped|eroded|buckl\w*)\b", re.I)
+                       r"uproot\w*|snapped|down(ed)?|fallen|fell|toppl\w*|blown|torn|ripped|eroded|buckl\w*)\b", re.I)
 
 
 def _closure_only(quote: str) -> bool:

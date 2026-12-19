@@ -51,3 +51,7 @@ Prompts given to the coding agent (Claude Code), in order.
 > is there any validation or evaluation phase in our architecture?
 
 > yes! (build the hand-checked record set and the example-question check)
+
+## 12. Review decisions
+
+> SD-0014: Thats a recorded death by drowning / SD-0026: hail_size_in should be 5.20 / SD-0040: deaths are two / SD-0056: cost should be a sum of all the expenses. 13.2+2.65 mil dollars / SD-0061: the damaged section sounds fair to me / SD-0066: injuries: 2 / SD-0072: deaths: 1 (caused vs contributed) / SD-0079: deaths: 1 (pronounced dead) / SD-0106: extraction looks good to me / SD-0119: looks good / SD-0145: yep, closure is not a damage. but the road was closed because of the fallen trees. which means that trees were damaged. / SD-0158: all good / SD-0165: deaths: 1, injuries: 1 / SD-0122: event_type should be rainfall, shouldnt it? / SD-0132, SD-0011: sounds good / everything else looks good to me

@@ -21,16 +21,22 @@ def _num(s: str) -> float:
 def parse_usd(q: str | None) -> float | None:
     if not q:
         return None
-    vals = []
-    for m in re.finditer(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(million|mil|billion|thousand|[mMkKbB]\b)?", q):
-        v = _num(m.group(1))
-        if m.group(2):
-            v *= _MULT[m.group(2).lower()]
-        vals.append(v)
+    vals = usd_amounts(q)
     if not vals:
         return None
     v = max(vals)
     return int(v) if v == int(v) else v
+
+
+def usd_amounts(q: str | None) -> list[float]:
+    """Every dollar amount in the quote, in order."""
+    vals = []
+    for m in re.finditer(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(million|mil|billion|thousand|[mMkKbB]\b)?", q or ""):
+        v = _num(m.group(1))
+        if m.group(2):
+            v *= _MULT[m.group(2).lower()]
+        vals.append(v)
+    return vals
 
 
 def parse_wind_mph(q: str | None) -> int | None:
@@ -76,9 +82,12 @@ def parse_count(q: str | None) -> int | None:
     m = re.search(r"\b(\d+)\b", q)
     if m:
         return int(m.group(1))
-    words = "|".join(NUMBER_WORDS)
-    m = re.search(rf"\b({words})\b", q, re.I)
-    return NUMBER_WORDS[m.group(1).lower()] if m else None
+    # real number words first: "a contributing factor ... for two individuals" is 2, not 1
+    for group in ([k for k in NUMBER_WORDS if k not in ("a", "an")], ["a", "an"]):
+        m = re.search(rf"\b({'|'.join(group)})\b", q, re.I)
+        if m:
+            return NUMBER_WORDS[m.group(1).lower()]
+    return None
 
 
 _KIND_WORDS = {

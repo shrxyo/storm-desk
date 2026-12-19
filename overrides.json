@@ -1,0 +1,7 @@
+[
+ {"id": "SD-0122", "field": "event_type", "value": "Heavy Rain",
+  "quote": "reported 24 hour rainfall/liquid totals of 1.0 inches and 0.68 inches respectively",
+  "why": "user review 2026-12-19: rainfall report; Heavy Rain is the allowed type for rainfall"},
+ {"id": "SD-0165", "field": "injuries", "value": 1, "quote": "The skier was badly injured, with a broken leg, but survived.",
+  "why": "user review 2026-12-19: the skier was injured and survived (1)"}
+]

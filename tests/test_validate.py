@@ -116,3 +116,57 @@ def test_damaged_items_reads_both_shapes():
     from storm.schema import damaged_items
     assert damaged_items({"value": None, "quote": None}) == []
     assert damaged_items([{"value": "trees", "quote": "q"}]) == [{"value": "trees", "quote": "q"}]
+
+
+# --- User review decisions, 2026-12-19 -----------------------------------------------------------
+from storm.data import load_reports as _load_reports
+_R = _load_reports()
+
+
+def _v(rid, **fields):
+    blank = {f: {"value": None, "quote": None} for f in FIELD_ORDER if f not in ("id", "damaged", "summary")}
+    blank.update(id=rid, damaged=[], summary="s")
+    blank.update(fields)
+    return validate_record(blank, _R[rid]["text"], rid)[0]
+
+
+def test_number_word_beats_article_a():  # SD-0040: "a contributing factor ... for two individuals" = 2
+    q = "heat was a contributing factor in the cause of death for two individuals"
+    assert _v("SD-0040", deaths={"value": 2, "quote": q})["deaths"]["value"] == 2
+
+
+def test_single_unnumbered_death_counts_as_one():  # SD-0014, SD-0079, SD-0165
+    assert _v("SD-0014", deaths={"value": 1, "quote": "his body was recovered the following day"})["deaths"]["value"] == 1
+    assert _v("SD-0079", deaths={"value": 1, "quote": "The victim was pronounced dead at the hospital."})["deaths"]["value"] == 1
+    assert _v("SD-0165", deaths={"value": 1, "quote": "The guide had traumatic injuries and died."})["deaths"]["value"] == 1
+    assert _v("SD-0165", injuries={"value": 1, "quote": "The skier was badly injured"})["injuries"]["value"] == 1
+
+
+def test_single_death_rule_needs_value_one_and_no_plural():
+    assert _v("SD-0079", deaths={"value": 3, "quote": "The victim was pronounced dead at the hospital."})["deaths"]["value"] is None
+    text = "Several hikers were found dead after the storm."
+    d = {f: {"value": None, "quote": None} for f in FIELD_ORDER if f not in ("id", "damaged", "summary")}
+    d.update(id="X", damaged=[], summary="s", deaths={"value": 1, "quote": "Several hikers were found dead"})
+    assert validate_record(d, text, "X")[0]["deaths"]["value"] is None
+
+
+def test_value_derived_from_quote_when_model_left_it_empty():  # SD-0026
+    rec = _v("SD-0026", hail_size_in={"value": None, "quote": "5.20 inches"})
+    assert rec["hail_size_in"] == {"value": 5.2, "quote": "5.20 inches"}
+
+
+def test_quote_shortened_with_ellipsis_is_restored_from_text():  # SD-0066
+    rec = _v("SD-0066", injuries={"value": 2, "quote": "two children... were critically injured"})
+    assert rec["injuries"]["value"] == 2
+    q = rec["injuries"]["quote"]
+    assert q in _R["SD-0066"]["text"] and q.startswith("two children") and q.endswith("were critically injured")
+
+
+def test_property_damage_is_the_sum_of_stated_costs():  # SD-0056: $2.65M + $13.2M
+    q = "cost to remove the debris was approximately $2.65 million with the cost to replace the bridge estimated at $13.2 million"
+    assert _v("SD-0056", property_damage_usd={"value": 15850000, "quote": q})["property_damage_usd"]["value"] == 15850000
+
+
+def test_fallen_tree_blocking_a_road_is_tree_damage():  # SD-0145
+    q = "a fallen tree partially blocked the westbound off-ramp of I-90"
+    assert _v("SD-0145", damaged=[{"value": "trees", "quote": q}])["damaged"] == [{"value": "trees", "quote": q}]
