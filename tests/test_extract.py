@@ -21,7 +21,7 @@ def test_build_prompt_contains_rules_and_text():
 
 
 def test_extract_writes_ordered_records(tmp_path, monkeypatch):
-    def fake(prompt, schema, cache_key=None):
+    def fake(prompt, schema, cache_key=None, **kw):
         d = copy.deepcopy(ZOO_RECORD); d.pop("id"); return d
     monkeypatch.setattr(llm, "call_json", fake)
     out, log = tmp_path / "r.jsonl", tmp_path / "v.jsonl"
@@ -35,7 +35,7 @@ def test_extract_writes_ordered_records(tmp_path, monkeypatch):
 
 
 def test_overrides_applied_and_validated(tmp_path, monkeypatch):
-    monkeypatch.setattr(llm, "call_json", lambda p, s, cache_key=None: {"summary": "x"})
+    monkeypatch.setattr(llm, "call_json", lambda p, s, cache_key=None, **kw: {"summary": "x"})
     ov = tmp_path / "o.json"
     ov.write_text(json.dumps([{"id": "SD-0001", "field": "tornado_rating", "value": "EF2", "quote": "An EF-2 tornado"}]))
     out = tmp_path / "r.jsonl"
@@ -46,7 +46,7 @@ def test_overrides_applied_and_validated(tmp_path, monkeypatch):
 
 def test_parallel_workers_keep_csv_order(tmp_path, monkeypatch):
     import random, time as _t
-    def fake(prompt, schema, cache_key=None):
+    def fake(prompt, schema, cache_key=None, **kw):
         _t.sleep(random.random() / 50); return {"summary": cache_key}
     monkeypatch.setattr(llm, "call_json", fake)
     ids = ["SD-0005", "SD-0001", "SD-0003", "SD-0002", "SD-0004"]
@@ -56,7 +56,7 @@ def test_parallel_workers_keep_csv_order(tmp_path, monkeypatch):
 
 
 def test_failed_report_is_skipped_not_fatal(tmp_path, monkeypatch):
-    def fake(prompt, schema, cache_key=None):
+    def fake(prompt, schema, cache_key=None, **kw):
         if cache_key.endswith("SD-0002"):
             raise llm.LLMError("503")
         return {"summary": "ok"}
@@ -68,8 +68,20 @@ def test_failed_report_is_skipped_not_fatal(tmp_path, monkeypatch):
 
 
 def test_log_includes_possible_misses(tmp_path, monkeypatch):
-    monkeypatch.setattr(llm, "call_json", lambda p, s, cache_key=None: {"summary": "x"})
+    monkeypatch.setattr(llm, "call_json", lambda p, s, cache_key=None, **kw: {"summary": "x"})
     log = tmp_path / "v.jsonl"
     extract.run(ids=["SD-0001"], out_path=tmp_path / "r.jsonl", log_path=log, rpm=0)
     entry = json.loads(log.read_text())
     assert set(entry["possible_misses"]) == {"wind_speed_mph", "tornado_rating"}
+
+
+def test_extraction_uses_only_the_main_model(tmp_path, monkeypatch):
+    # user ruling: one model for every report, never a smaller fallback
+    monkeypatch.setenv("GROQ_MODEL", "big-model")
+    monkeypatch.setenv("GROQ_FALLBACK_MODELS", "small-model")
+    seen = []
+    def fake(prompt, schema, cache_key=None, models=None):
+        seen.append(models); return {"summary": "x"}
+    monkeypatch.setattr(llm, "call_json", fake)
+    extract.run(ids=["SD-0001"], out_path=tmp_path / "r.jsonl", log_path=tmp_path / "v.jsonl", rpm=0)
+    assert seen == [["big-model"]]

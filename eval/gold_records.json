@@ -125,14 +125,14 @@
   },
   "SD-0072": {
    "event_type": "Heat",
-   "deaths": 1,
+   "deaths": 2,
    "injuries": null,
    "property_damage_usd": null,
    "hail_size_in": null,
    "wind_speed_mph": null,
    "tornado_rating": null,
    "damaged": [],
-   "_check": "user review 2026-12-19: 1 death: heat-caused counts, heat-contributed does not; event type accepted as extracted (Heat)"
+   "_check": "user ruling 2026-12-19: heat-caused and heat-contributed deaths both count (2); event type accepted as extracted (Heat)"
   },
   "SD-0079": {
    "event_type": "Rip Current",

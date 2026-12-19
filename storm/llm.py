@@ -66,6 +66,11 @@ def _groq_models() -> list[str]:
     return [main] + [m for m in extra if m != main]
 
 
+def extraction_models() -> list[str]:
+    """Extraction uses the main Groq model only (user ruling: every report on the same model)."""
+    return _groq_models()[:1]
+
+
 def query_models() -> list[str]:
     """Models for turning questions into plans: kept apart from the extraction models so
     questions don't spend the extraction model's daily quota."""
@@ -96,7 +101,7 @@ def _groq_json(prompt: str, schema: dict, models: list[str] | None = None) -> di
         else:
             if r.status_code == 200:
                 try:
-                    return json.loads(r.json()["choices"][0]["message"]["content"])
+                    return json.loads(r.json()["choices"][0]["message"]["content"]), model
                 except (KeyError, IndexError, TypeError, json.JSONDecodeError) as e:
                     last = e
             elif r.status_code in RETRYABLE:
@@ -113,12 +118,23 @@ def call_json(prompt: str, schema: dict, cache_key: str | None = None,
     Cached at cache/<cache_key>.json when a key is given. `models` overrides the Groq model list."""
     cache_file = CACHE_DIR / f"{cache_key}.json" if cache_key else None
     if cache_file and cache_file.exists():
-        return json.loads(cache_file.read_text(encoding="utf-8"))
-    data = _groq_json(prompt, schema, models) if provider() == "groq" else _gemini_json(prompt, schema)
+        data = json.loads(cache_file.read_text(encoding="utf-8"))
+        data.pop("_model", None)
+        return data
+    if provider() == "groq":
+        data, model = _groq_json(prompt, schema, models)
+    else:
+        data, model = _gemini_json(prompt, schema), model_name()
     if cache_file:
         CACHE_DIR.mkdir(exist_ok=True)
-        cache_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        cache_file.write_text(json.dumps({**data, "_model": model}, ensure_ascii=False), encoding="utf-8")
     return data
+
+
+def cached_model(cache_key: str) -> str | None:
+    """Which model produced a cached answer (None if not cached or cached before this was recorded)."""
+    f = CACHE_DIR / f"{cache_key}.json"
+    return json.loads(f.read_text(encoding="utf-8")).get("_model") if f.exists() else None
 
 
 def _gemini_json(prompt: str, schema: dict) -> dict:

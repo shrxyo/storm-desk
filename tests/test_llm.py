@@ -83,3 +83,12 @@ def test_call_json_models_override_skips_extraction_models(groq, monkeypatch):
     monkeypatch.setattr(llm.httpx, "post", post)
     assert llm.call_json("p", {}, models=["q-model"]) == {"x": 1}
     assert set(groq) == {"q-model"}  # never touches model-a / model-b
+
+
+def test_cache_file_records_which_model_answered(groq, monkeypatch):
+    monkeypatch.setattr(llm.httpx, "post", lambda url, headers, json, timeout: ok('{"a": 1}'))
+    assert llm.call_json("p", {}, cache_key="k2") == {"a": 1}
+    import json as _j
+    assert _j.loads((llm.CACHE_DIR / "k2.json").read_text())["_model"] == "model-a"
+    assert llm.call_json("p", {}, cache_key="k2") == {"a": 1}   # served from cache, without the marker
+    assert llm.cached_model("k2") == "model-a" and llm.cached_model("missing") is None

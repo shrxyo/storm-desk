@@ -90,6 +90,13 @@ def parse_count(q: str | None) -> int | None:
     return None
 
 
+def all_counts(q: str | None) -> list[int]:
+    """Every count in the quote, digits or number words ('a'/'an' excluded), in order."""
+    words = "|".join(k for k in NUMBER_WORDS if k not in ("a", "an"))
+    return [int(t) if t.isdigit() else NUMBER_WORDS[t.lower()]
+            for t in re.findall(rf"\b(\d+|{words})\b", q or "", re.I)]
+
+
 _KIND_WORDS = {
     "injuries": r"injur\w*",
     "deaths": r"(?:fatal\w*|deaths?|killed|died|dead)",

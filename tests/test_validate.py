@@ -170,3 +170,10 @@ def test_property_damage_is_the_sum_of_stated_costs():  # SD-0056: $2.65M + $13.
 def test_fallen_tree_blocking_a_road_is_tree_damage():  # SD-0145
     q = "a fallen tree partially blocked the westbound off-ramp of I-90"
     assert _v("SD-0145", damaged=[{"value": "trees", "quote": q}])["damaged"] == [{"value": "trees", "quote": q}]
+
+
+def test_heat_contributed_deaths_count_too():  # SD-0072: user ruling 2026-12-19, caused + contributed = 2
+    q = ("the cause of death for one individual in Tucson to be heat caused and one individual "
+         "in Tucson's cause of death was heat contributed")
+    assert _v("SD-0072", deaths={"value": 2, "quote": q})["deaths"]["value"] == 2
+    assert _v("SD-0072", deaths={"value": 3, "quote": q})["deaths"]["value"] == 1  # sum must match exactly, else first count

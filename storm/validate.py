@@ -5,7 +5,7 @@ quote. Anything that can't be verified becomes {"value": None, "quote": None}.
 """
 import re
 
-from .normalize import negates, parse_count, parse_ef, parse_hail_in, parse_usd, parse_wind_mph, usd_amounts
+from .normalize import negates, parse_count, parse_ef, parse_hail_in, parse_usd, parse_wind_mph, usd_amounts, all_counts
 from .schema import DAMAGE_CATEGORIES, EVENT_TYPES, FIELD_ORDER
 
 NULL = {"value": None, "quote": None}
@@ -119,6 +119,9 @@ def _check_scalar(field: str, pair, text: str, notes: list[str]) -> dict:
         derived = 0 if negates(said, field) else parse_count(said)
         if derived is None and value == 1 and _one_person(said, field):
             derived = 1  # user ruling: "pronounced dead", "body was recovered" is one recorded death
+        counts = all_counts(said)
+        if len(counts) > 1 and isinstance(value, int) and sum(counts) == value:
+            derived = value  # user ruling: "one ... heat caused and one ... heat contributed" = 2
     else:
         derived = _PARSERS[field](said)
         if field == "property_damage_usd":

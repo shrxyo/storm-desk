@@ -141,7 +141,7 @@ def run(ids=None, limit=None, out_path=RECORDS_JSONL, log_path=LOG_JSONL,
                 next_slot[0] = max(next_slot[0], time.time()) + gap
             if wait > 0:
                 time.sleep(wait)
-        draft = llm.call_json(build_prompt(row), RECORD_SCHEMA, cache_key=key)
+        draft = llm.call_json(build_prompt(row), RECORD_SCHEMA, cache_key=key, models=llm.extraction_models())
         draft = _apply_overrides(dict(draft), overrides.get(rid, []))
         return validate_record(draft, row["text"], rid)
 
