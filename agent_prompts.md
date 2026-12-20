@@ -101,3 +101,9 @@ Prompts given to the coding agent (Claude Code), in order.
 > ok,i did not get a correct answer for this prompt: "How many injuries happened due to tornadoes?" why?
 
 > yes, commit them. Next, I will review the remaining reports on review.md.
+
+> check this prompt: "how many deaths happened because of storms?" or "how many deaths happened because of tornadoes?" both dont work. whydo you think so? diagnose.
+
+## 20. Review of the flagged reports
+
+> review.md: SD-0052 looks good (schools closed because of power line damage, no damage to the school itself); SD-0086 if a tornado has several ratings should all be reported? (no change now, a mental note); SD-0112 the text says the avalanche was large enough NOT to kill anyone, no one died; SD-0229 event type can be "rainfall", no severity stated; SD-0241 event type none, it looks like an accident, death count and a precise summary are enough; SD-0247 event type none, no cause stated; SD-0265 unsure how to put a number on a string description; the rest look good.

@@ -166,5 +166,45 @@
   "value": null,
   "quote": null,
   "why": "user decision 2026-12-19: the report says the number of injuries was unknown"
+ },
+ {
+  "id": "SD-0229",
+  "field": "event_type",
+  "value": "Heavy Rain",
+  "quote": "reported total rainfall amounts of 0.80 inches and 0.72 inches respectively",
+  "why": "user review 2026-12-20: rainfall report with no severity stated; Heavy Rain is the allowed type for rainfall (as SD-0122)"
+ },
+ {
+  "id": "SD-0241",
+  "field": "event_type",
+  "value": null,
+  "quote": null,
+  "why": "user review 2026-12-20: a swimmer's death, not a storm event; leave event type empty"
+ },
+ {
+  "id": "SD-0241",
+  "field": "summary",
+  "value": "A swimmer in distress was found partially submerged about 25 yards off New York Avenue Beach in Lavallette, NJ, and was pronounced dead at a medical center.",
+  "why": "user review 2026-12-20: precise summary; the old one said 'rescued', which the text doesn't say"
+ },
+ {
+  "id": "SD-0247",
+  "field": "event_type",
+  "value": null,
+  "quote": null,
+  "why": "user review 2026-12-20: no cause is stated for the fallen trees; leave event type empty"
+ },
+ {
+  "id": "SD-0265",
+  "field": "hail_size_in",
+  "value": null,
+  "quote": null,
+  "why": "user review 2026-12-20: 'slightly larger than a golf ball' is a description, not a measurement; leave empty"
+ },
+ {
+  "id": "SD-0112",
+  "field": "summary",
+  "value": "A skier triggered an avalanche on Mine Dump near Ophir, Colorado, was carried into a tree and injured, then airlifted to hospital.",
+  "why": "user review 2026-12-20: the old summary said no deaths or damage were reported, which the text doesn't say"
  }
 ]

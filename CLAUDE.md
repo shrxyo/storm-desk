@@ -32,7 +32,7 @@ Take-home project: extract a structured record from each of 300 NOAA storm repor
 .venv/bin/python -m storm.evaluate                   # also questions: 1 request per uncached question
 ```
 
-Restart the server after extraction: records are loaded at startup.
+Restart the server after extraction or after any change to code, the question prompt or `.env`: all of them are read once at startup, so a running server keeps the old behavior.
 
 ## User rulings (do not reverse without asking)
 
@@ -66,13 +66,13 @@ Working style:
 ## Status (2026-12-20)
 
 - Extraction: all 300 records are in `records.jsonl`; no failures. The last 54 are not committed yet.
-- Review: 24 reports approved, 13 flagged and waiting.
+- Review: all 37 flagged reports approved; none waiting.
 - Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions (on all 300 records, 2026-12-20): 14 of 16; both misses (biggest hail, average hail in Texas) give the right figure but filter to Hail reports, so the report count differs from the expected one.
 - App and page work. The report popup has not been click-tested.
 
 ## Open decisions (waiting on the user)
 
-- The 13 flagged records in `review.md`; the user will review them later.
+- None. (Idea the user wants noted, no change yet: a tornado with several ratings in one incident, as in SD-0086, might report all of them; today only the peak rating is kept.)
 
 ## Question model tests (2026-12-19, `eval/questions.json`)
 
@@ -85,19 +85,18 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 ## Known gaps
 
 - The first 152 drafts don't record their model, and some came from the qwen fallback (at least 52 by the 100-a-day cap). Later cache files record it in `_model`.
-- SD-0197's summary ends in a dangling "or.": trimming to 30 words cut it mid-sentence.
+- SD-0197's summary ends in a dangling "or.": trimming to 30 words cut it mid-sentence. The user looked at it and said it was fine.
 - Search strips only a trailing "s", so "tornadoes" doesn't match "tornado" in the text.
 - SD-0158's wind is 266 mph, a researchers' estimate in the text; the report lists "greater than 210 mph" officially. SD-0119's wind is 60 mph, though a 67 kt gust is also reported. The user accepted both.
 
 ## Remaining work
 
-1. Review the flagged records.
-2. Hand-check about 10 unreviewed reports for a fair accuracy estimate.
-3. Fix the "tornadoes" search bug.
-4. README: Groq setup (it still says Gemini), overrides, the mixed-model note, known gaps, three "what I'd do next" lines. `run.sh` also still asks for a Gemini key.
-5. Test from a fresh clone, do a final review of the whole branch, then decide how to merge `build` into `main`.
-6. The user records the 3-minute video.
-7. Deploy the app and put the link in the submission. Visitors enter their own Groq key before using the site; no key on the server. Design not yet agreed.
+1. Hand-check about 10 unreviewed reports for a fair accuracy estimate.
+2. Fix the "tornadoes" search bug.
+3. README: Groq setup (it still says Gemini), overrides, the mixed-model note, known gaps, three "what I'd do next" lines. `run.sh` also still asks for a Gemini key.
+4. Test from a fresh clone, do a final review of the whole branch, then decide how to merge `build` into `main`.
+5. The user records the 3-minute video.
+6. Deploy the app and put the link in the submission. Visitors enter their own Groq key before using the site; no key on the server. Design not yet agreed.
 
 ## Progress log
 
@@ -116,6 +115,7 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 **2026-12-20**
 - Extracted the last 54 reports (300 total); the earlier 246 records are unchanged. 97 tests pass.
 - Moved page questions back to `openai/gpt-oss-20b` on Groq. Question evaluation on 300 records: 13 of 14.
+- Applied the user's review of the 13 flagged records: SD-0229 Heavy Rain; SD-0241, SD-0247 event type empty; SD-0265 hail size empty; summaries rewritten for SD-0112 and SD-0241. All approved.
 - Count answers now quote the words behind the filter (damage, injuries, rating) instead of the event type.
 - Fixed the planner for "How many injuries ..." (it counted reports instead of summing injuries): prompt rule and example, two new eval questions. Questions: 14 of 16.
 - Fixed a test that let `.env`'s `QUERY_PROVIDER` through and called the real Gemini API.
