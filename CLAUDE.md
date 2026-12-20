@@ -45,7 +45,7 @@ Records:
 - Street flooding and high water on roads are Flash Flood. Rainfall totals are Heavy Rain (the allowed list has no "Rainfall").
 - One death or injury described without a number ("pronounced dead", "was badly injured") counts as 1.
 - Heat-caused and heat-contributed deaths both count.
-- Property damage is the sum of all costs stated.
+- Property damage is the sum of all costs stated. Wildfire costs ("it had cost $ 0.5M") count too: they cover firefighting, smoke health impacts, disrupted infrastructure and rehabilitation (2026-12-20).
 
 Working style:
 - Extraction uses `openai/gpt-oss-120b` only, with no fallback model. Page questions use `openai/gpt-oss-20b` on Groq (`QUERY_PROVIDER=groq` in `.env`; Gemini was used briefly on 2026-12-19).
@@ -66,13 +66,13 @@ Working style:
 ## Status (2026-12-20)
 
 - Extraction: all 300 records are in `records.jsonl`; no failures. The last 54 are not committed yet.
-- Review: all 37 flagged reports approved; none waiting.
+- Review: none waiting. 67 reports approved: the 37 flagged ones plus 30 random spot checks (3 rounds of 10). Only SD-0294 and SD-0280 needed a change (SD-0286 was changed, then restored when the user decided wildfire costs count), so 28 of 30 were right as extracted.
 - Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions (on all 300 records, 2026-12-20): 14 of 16; both misses (biggest hail, average hail in Texas) give the right figure but filter to Hail reports, so the report count differs from the expected one.
 - App and page work. The report popup has not been click-tested.
 
 ## Open decisions (waiting on the user)
 
-- None. (Idea the user wants noted, no change yet: a tornado with several ratings in one incident, as in SD-0086, might report all of them; today only the peak rating is kept.)
+- None. Ideas the user wants noted, no change yet: a tornado with several ratings in one incident (SD-0086) might report all of them; more than one event type per report (SD-0280 is both heavy rain and flash flooding). Today each field keeps one value.
 
 ## Question model tests (2026-12-19, `eval/questions.json`)
 
@@ -115,6 +115,7 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 - Moved page questions back to `openai/gpt-oss-20b` on Groq. Question evaluation on 300 records: 13 of 14.
 - Applied the user's review of the 13 flagged records: SD-0229 Heavy Rain; SD-0241, SD-0247 event type empty; SD-0265 hail size empty; summaries rewritten for SD-0112 and SD-0241. All approved.
 - Search now matches plurals like "tornadoes", "injuries" and "churches" to their singular.
+- Spot-checked 30 random reports with the user; changes: SD-0294 now $5,000,000 with a 'may have exceeded' summary, SD-0280 Flash Flood. The dollar parser now reads "5 million" without a $ when the quote mentions damage, cost or loss.
 - Count answers now quote the words behind the filter (damage, injuries, rating) instead of the event type.
 - Fixed the planner for "How many injuries ..." (it counted reports instead of summing injuries): prompt rule and example, two new eval questions. Questions: 14 of 16.
 - Fixed a test that let `.env`'s `QUERY_PROVIDER` through and called the real Gemini API.

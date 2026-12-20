@@ -113,3 +113,15 @@ Prompts given to the coding agent (Claude Code), in order.
 > Fix the search bug where "tornadoes" doesn't match "tornado".
 
 > yes, commit this
+
+## 22. Spot checks
+
+> yes, pick 10 random reports to hand-check
+
+> yeah property damage should be considered as none, but SD-0159 looks fine to me. But can you pick up 10 more random reports for spot check.
+
+> I think the model interpreted "well-above average" heat as excessive heat. which sounds fair. so let it be as it is. property damage should be 5,000,000 and summary should include the "may have exceeded" part. check 10 more docs for spot check
+
+> i think its better to include damage costs in wildfires since these costs come from: firefighting operations, public health impacts from smoke, disrupted infrastructure and local economies, and long-term watershed and environmental rehabilitation. SD-167 seems fine to me. SD-0156 also seems fine. SD-0280 could be both combination of heavy rainfall and flash flooding. including more than one tags for each field could a possible future work. but for now please label it to whatever seems fine.
+
+> yes, commit these changes

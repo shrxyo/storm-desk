@@ -71,3 +71,11 @@ def test_negation():
 def test_negation_stops_at_but():
     q = "There were no fatalities, but seven people sustained injuries"
     assert negates(q, "deaths") and not negates(q, "injuries")
+
+
+def test_usd_without_dollar_sign_needs_a_magnitude_word_and_damage_context():
+    assert parse_usd("Damage estimates may have exceeded 5 million") == 5000000
+    assert parse_usd("losses of 2.5 billion") == 2500000000
+    assert parse_usd("5 million people live in the county") is None   # not about money
+    assert parse_usd("damage to 5 homes") is None                      # no magnitude word
+    assert parse_usd("$300,000 worth of damage") == 300000             # the $ form is unchanged

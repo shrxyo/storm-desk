@@ -36,6 +36,10 @@ def usd_amounts(q: str | None) -> list[float]:
         if m.group(2):
             v *= _MULT[m.group(2).lower()]
         vals.append(v)
+    if not vals and re.search(r"damage|cost|loss", q or "", re.I):
+        # no "$": "exceeded 5 million" counts only with a million/billion word and damage words in the quote
+        for m in re.finditer(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*(million|billion)\b", q, re.I):
+            vals.append(_num(m.group(1)) * _MULT[m.group(2).lower()])
     return vals
 
 

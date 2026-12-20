@@ -206,5 +206,25 @@
   "field": "summary",
   "value": "A skier triggered an avalanche on Mine Dump near Ophir, Colorado, was carried into a tree and injured, then airlifted to hospital.",
   "why": "user review 2026-12-20: the old summary said no deaths or damage were reported, which the text doesn't say"
+ },
+ {
+  "id": "SD-0294",
+  "field": "property_damage_usd",
+  "value": 5000000,
+  "quote": "Damage estimates may have exceeded 5 million",
+  "why": "user spot check 2026-12-20: take the stated 5 million as the figure"
+ },
+ {
+  "id": "SD-0294",
+  "field": "summary",
+  "value": "Aberdeen Creek flooded highways in Moore County, closing roads; damage to roads, bridges and residential areas may have exceeded $5 million.",
+  "why": "user spot check 2026-12-20: keep the 'may have exceeded' wording"
+ },
+ {
+  "id": "SD-0280",
+  "field": "event_type",
+  "value": "Flash Flood",
+  "quote": "water depths on roads likely at or near 3 feet",
+  "why": "user review 2026-12-20: heavy rain and flash flooding both fit; road flooding is Flash Flood by the earlier ruling (several labels per field is future work)"
  }
 ]
