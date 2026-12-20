@@ -165,7 +165,7 @@ function App() {
     setQ(question); setBusy(true); setRes(null);
     try {
       const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
-      setRes(await r.json());
+      if (!r.ok) throw new Error("bad response"); setRes(await r.json());
     } catch (e) {
       setRes({ answer: "Sorry — couldn't reach the Storm Desk server. Is it still running?", intent: "error", sources: [], matches: [] });
     } finally { setBusy(false); }

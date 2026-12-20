@@ -79,3 +79,12 @@ def test_usd_without_dollar_sign_needs_a_magnitude_word_and_damage_context():
     assert parse_usd("5 million people live in the county") is None   # not about money
     assert parse_usd("damage to 5 homes") is None                      # no magnitude word
     assert parse_usd("$300,000 worth of damage") == 300000             # the $ form is unchanged
+
+
+def test_counts_ignore_ages_times_and_dates():
+    assert parse_count("A 62-year-old man drowned") == 1
+    assert parse_count("A 45 year old man was found dead") == 1
+    assert parse_count("At 3:45 pm two people died") == 2
+    assert parse_count("On May 16, 2025, three people died") == 3
+    assert parse_count("a 10-year-old boy and two adults were injured") == 2
+    assert parse_count("7 people were killed") == 7

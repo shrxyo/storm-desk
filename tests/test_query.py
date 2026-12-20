@@ -63,3 +63,15 @@ def test_interpret_uses_query_model_and_caches_repeat_questions(monkeypatch, tmp
     b = query.interpret("  how many HAIL   reports? ", set())
     assert used == ["openai/gpt-oss-20b"]  # one request, on the query model
     assert a == b and a.operation == "count"
+
+
+def test_partial_and_odd_dates_are_expanded_or_dropped():
+    def dates(**raw):
+        p = clean_plan({"intent": "aggregate", "operation": "count", **raw}, STATES)
+        return p.date_from, p.date_to
+    assert dates(date_from="2025-03", date_to="2025-03") == ("2025-03-01", "2025-03-31")
+    assert dates(date_from="2025-02", date_to="2025-02") == ("2025-02-01", "2025-02-28")
+    assert dates(date_from="2025", date_to="2025") == ("2025-01-01", "2025-12-31")
+    assert dates(date_from="2025-03-05", date_to="2025-03-20") == ("2025-03-05", "2025-03-20")
+    assert dates(date_from=2025, date_to="next week") == ("2025-01-01", None)
+    assert dates(date_from="2025-13", date_to="2025-02-30") == (None, None)

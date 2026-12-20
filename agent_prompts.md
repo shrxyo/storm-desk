@@ -135,6 +135,16 @@ Prompts given to the coding agent (Claude Code), in order.
 
 > yes. (start on the README and run.sh: Groq setup, overrides, mixed-model note, known gaps, what I would do next)
 
+> make the instructions to start it more clear pls
+
 > I just checked the logs on groq dashboard. most of the extraction was done on the 120b model, but a portion of it was done on qwen/qwen3.8-27b. although its a small percentage. its worth mentioning that in the readme file.
 
 > yes, commit these changes
+
+## 24. Whole-branch review
+
+> yes, start the whole-branch review
+
+> yes, fix the five issues
+
+> commit the changes

@@ -43,3 +43,13 @@ def test_page_has_no_string_style_props():
     import re
     html = client.get("/").text
     assert not re.search(r'\sstyle="', html)
+
+
+def test_unexpected_error_in_ask_gives_a_json_error_not_a_crash(monkeypatch):
+    def boom(q, states):
+        raise TypeError("model returned something odd")
+    monkeypatch.setattr(api, "interpret", boom)
+    r = client.post("/api/ask", json={"question": "total damage?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["intent"] == "error" and body["matches"] == [] and "try" in body["answer"].lower()

@@ -80,9 +80,23 @@ def parse_ef(q: str | None) -> str | None:
     return f"EF{max(int(x) for x in found)}" if found else None
 
 
+_NOT_A_COUNT = re.compile(
+    r"\b\d+[- ]?(?:years?|yrs?)[- ]?(?:old)?\b"            # ages: 62-year-old, 45 year old
+    r"|\b\d{1,2}:\d{2}\b(?:\s*[ap]\.?m\.?)?"              # times: 3:45 pm
+    r"|\b\d{1,2}\s*[ap]\.?m\b\.?"                         # 5 pm
+    r"|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b"  # May 16
+    r"|\b(?:19|20)\d{2}\b",                                 # years: 2025
+    re.I)
+
+
+def _without_non_counts(q: str) -> str:
+    return _NOT_A_COUNT.sub(" ", q)
+
+
 def parse_count(q: str | None) -> int | None:
     if not q:
         return None
+    q = _without_non_counts(q)
     m = re.search(r"\b(\d+)\b", q)
     if m:
         return int(m.group(1))
@@ -98,7 +112,7 @@ def all_counts(q: str | None) -> list[int]:
     """Every count in the quote, digits or number words ('a'/'an' excluded), in order."""
     words = "|".join(k for k in NUMBER_WORDS if k not in ("a", "an"))
     return [int(t) if t.isdigit() else NUMBER_WORDS[t.lower()]
-            for t in re.findall(rf"\b(\d+|{words})\b", q or "", re.I)]
+            for t in re.findall(rf"\b(\d+|{words})\b", _without_non_counts(q or ""), re.I)]
 
 
 _KIND_WORDS = {

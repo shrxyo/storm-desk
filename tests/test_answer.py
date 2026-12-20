@@ -136,3 +136,12 @@ def test_search_for_tornadoes_finds_report_saying_tornado():
     reps = {k: {**v, "text": "A tornado hit the zoo." if k == "001" else v["text"]} for k, v in REPS.items()}
     r = run_plan(plan(intent="search", search_terms=["tornadoes"]), RECS, reps)
     assert [s["id"] for s in r["sources"]] == ["001"]
+
+
+def test_calculation_with_topic_words_only_uses_reports_that_mention_them():
+    reps = {k: {**v, "text": "A tornado hit the zoo." if k == "001" else "Storm damage in town."} for k, v in REPS.items()}
+    r = run_plan(plan(intent="aggregate", operation="sum", field="property_damage_usd", search_terms=["zoo"]), RECS, reps)
+    assert "$500,000" in r["answer"] and "1 of 1 matching report" in r["answer"] and "mentioning" in r["answer"]
+    assert [s["id"] for s in r["sources"]] == ["001"]
+    r = run_plan(plan(intent="aggregate", operation="count", search_terms=["zoo"]), RECS, reps)
+    assert r["answer"].startswith("1 report matches")

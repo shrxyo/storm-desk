@@ -44,7 +44,12 @@ def ask(body: Ask) -> dict:
     except LLMError as e:
         return _error(f"Sorry — the question service isn't available right now ({str(e)[:120]}). "
                       "You can still browse all reports below.")
-    return run_plan(plan, RECORDS, REPORTS)
+    except Exception:  # e.g. the model returned something odd
+        return _error("Sorry — I couldn't work that question out. Please try rephrasing it.")
+    try:
+        return run_plan(plan, RECORDS, REPORTS)
+    except Exception:  # a plan the code can't run is a problem with the question, not a crash
+        return _error("Sorry — I couldn't work that question out. Please try rephrasing it.")
 
 
 @app.get("/api/records")

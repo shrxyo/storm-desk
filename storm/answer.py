@@ -175,8 +175,17 @@ def _evidence(plan: QueryPlan, rec: dict, text: str) -> str:
     return rec["event_type"]["quote"] or _best_sentence(text, set())
 
 
+def _mentions(plan: QueryPlan, rec: dict, text: str) -> bool:
+    """With topic words, a report counts if its text has one of them or it has a wanted damage category (as in search)."""
+    terms = {t for term in plan.search_terms for t in _tokens(term)}
+    if not terms or terms & set(_tokens(text)):
+        return True
+    return bool(plan.damaged) and bool({d["value"] for d in damaged_items(rec["damaged"])} & set(plan.damaged))
+
+
 def _aggregate(plan: QueryPlan, records: dict, reports: dict) -> dict:
-    ids = _filter(plan, records, reports)
+    ids = _filter(plan, records, reports, skip_damaged=bool(plan.search_terms))
+    ids = [r for r in ids if _mentions(plan, records[r], reports[r]["text"])]
     matches = [match_row(records[r], reports[r]) for r in ids]
     desc = _describe(plan)
     if not ids:

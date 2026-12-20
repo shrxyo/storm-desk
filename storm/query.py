@@ -1,4 +1,6 @@
 """Turn a plain-English question into a structured query plan. The model never does arithmetic."""
+import calendar
+import datetime
 import hashlib
 import re
 from dataclasses import asdict, dataclass, field
@@ -44,6 +46,23 @@ def _strs(values) -> list[str]:
     return [str(v).strip() for v in values or [] if str(v).strip()]
 
 
+def _date(value, end: bool) -> str | None:
+    """YYYY, YYYY-MM or YYYY-MM-DD -> a full YYYY-MM-DD (start or end of the period); anything else -> None."""
+    m = re.fullmatch(r"\s*(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?\s*", str(value or ""))
+    if not m:
+        return None
+    year, month, day = int(m.group(1)), m.group(2), m.group(3)
+    try:
+        if month is None:
+            return f"{year:04d}-12-31" if end else f"{year:04d}-01-01"
+        month = int(month)
+        if day is None:
+            day = calendar.monthrange(year, month)[1] if end else 1
+        return datetime.date(year, month, int(day)).isoformat()
+    except ValueError:
+        return None
+
+
 def clean_plan(raw: dict, known_states: set[str]) -> QueryPlan:
     state_lookup = {s.lower(): s for s in known_states}
     p = QueryPlan(
@@ -52,8 +71,8 @@ def clean_plan(raw: dict, known_states: set[str]) -> QueryPlan:
         event_types=_canon(raw.get("event_types"), EVENT_TYPES),
         states=[state_lookup.get(s.lower(), s.title()) for s in _strs(raw.get("states"))],
         counties=[c.title() for c in _strs(raw.get("counties"))],
-        date_from=raw.get("date_from") or None,
-        date_to=raw.get("date_to") or None,
+        date_from=_date(raw.get("date_from"), end=False),
+        date_to=_date(raw.get("date_to"), end=True),
         damaged=_canon(raw.get("damaged"), DAMAGE_CATEGORIES),
         tornado_ratings=_canon(raw.get("tornado_ratings"), EF),
         has=_canon(raw.get("has"), NUMERIC_FIELDS),

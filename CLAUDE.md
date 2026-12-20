@@ -92,7 +92,8 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 
 1. Final review of the whole branch, then decide how to merge `build` into `main`. (Fresh-clone start was tested on 2026-12-20: one command, 300 records served, friendly message without a key; re-test after the last commit.)
 2. The user records the 3-minute video.
-3. Deploy the app and put the link in the submission. Visitors enter their own Groq key before using the site; no key on the server. Design not yet agreed.
+3. Optional, parked: deploy the app. The submission email (2026-12-20) asks only for a repo link with a one-command README, `records.jsonl`, `PLAN.md` and the agent prompts, and a 3-minute recording (3 questions, open one answer's sources, show one thing that doesn't work yet). It does not ask for a hosted site. If done: visitors enter their own Groq key, no key on the server; design not agreed.
+4. Put the repo on GitHub for the reviewers (there is no remote yet); check what the repo contains first.
 
 ## Progress log
 
@@ -115,6 +116,7 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 - Search now matches plurals like "tornadoes", "injuries" and "churches" to their singular.
 - Spot-checked 30 random reports with the user; changes: SD-0294 now $5,000,000 with a 'may have exceeded' summary, SD-0280 Flash Flood. The dollar parser now reads "5 million" without a $ when the quote mentions damage, cost or loss.
 - Rewrote the README for Groq, kept short for interviewers (the user asked for only the most important details), updated PLAN.md to Groq and the `run.sh` first-run message.
+- Whole-branch review (2026-12-20) found and fixed five issues, each with a test first: calculations ignored topic words ("average damage from reports mentioning zoo"), partial dates such as `2025-03` matched nothing, ages ("62-year-old") were read as death counts, unexpected errors in `/api/ask` crashed instead of answering, and `run.sh` didn't check for Python 3.10+ (the Mac's own `python3` is 3.9). Not fixed (minor, from the same review): "quarter mile" in a hail quote reads as a quarter-sized stone; a closure rule can drop a trees category for "Trees blocked the road"; a half-written cache file would stop an extraction run; map popups don't escape text.
 - Count answers now quote the words behind the filter (damage, injuries, rating) instead of the event type.
 - Fixed the planner for "How many injuries ..." (it counted reports instead of summing injuries): prompt rule and example, two new eval questions. Questions: 14 of 16.
 - Fixed a test that let `.env`'s `QUERY_PROVIDER` through and called the real Gemini API.
