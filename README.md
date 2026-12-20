@@ -2,60 +2,54 @@
 
 Ask plain-English questions about 300 NOAA storm reports (2025) and see the exact report words behind every answer.
 
-## Start it (one command)
+## Start it
 
-```bash
-./run.sh
-```
+You need macOS or Linux with Python 3.12 (or `uv`) and an internet connection. Everything else installs itself.
 
-Then open http://localhost:8000. The first run creates `.venv`, installs dependencies, and creates `.env` from `.env.example`. Put a free Gemini API key (https://aistudio.google.com/apikey) in `GEMINI_API_KEY` to ask questions. Without a key, the table and map still work.
+1. In a terminal, go to the project folder and run:
+   ```bash
+   ./run.sh
+   ```
+   The first run creates a `.venv`, installs the dependencies, creates a `.env` file and starts the app. It takes a minute or so.
+2. Open **http://localhost:8000**. You can already browse the table and map of all 300 reports.
+3. To ask questions, get a free Groq key at https://console.groq.com/keys, open `.env` in the project folder and paste it after `GROQ_API_KEY=` (no spaces or quotes). The key stays on your computer; `.env` is git-ignored.
+4. Stop the app with `Ctrl+C` and run `./run.sh` again. It reads the key at startup, so this restart is needed.
+5. Reload the page and type a question, or click one of the examples.
 
-Requirements: Python 3.12 (or `uv`), and an internet connection for Gemini, the map tiles and the page's libraries (React, Leaflet, loaded from a CDN).
+If port 8000 is busy, use `PORT=8001 ./run.sh` and open http://localhost:8001. Extraction is already done (`records.jsonl` is committed), so there is nothing else to run.
 
 ## How it works
 
-1. **Extraction** (`storm/extract.py`, run once; output committed as `records.jsonl`). Gemini drafts a record for each report. Then `storm/validate.py` checks it in plain Python:
-   - every quote must appear word for word in the report;
-   - every number is re-derived from its own quote (knots × 1.15, hail objects → inches, "$2.5 million" → 2500000);
-   - a 0 for deaths or injuries needs explicit "no …" wording;
-   - anything that can't be verified becomes `{"value": null, "quote": null}`.
-2. **Human review** (`storm/review.py` → `review.md`) lists records worth a second look: a number in the text but an empty field, values the validator changed, long or multi-county reports. Approved records (`approved.json`) drop off the list; `--spot-checks 10` adds random unflagged ones. Fixes go into the prompt or validator. Remaining one-off fixes go in `overrides.json`, taken only from the report text, and pass the same validator.
-3. **Questions** (`storm/query.py`). Gemini only turns the question into a query plan: *search*, *calculate* (count / total / average / highest / lowest, with filters) or *not in the data*.
-4. **Answers** (`storm/answer.py`). Python runs the plan over **all** records:
-   - "show me" questions use BM25 keyword search over the report texts;
-   - calculations skip unknown values and say how many reports stated the value ("from 2 of 3 matching reports");
-   - every answer lists report ids and the exact supporting words.
-5. **Page** (`static/index.html`): question box, answer, sources (click to read the full report with the evidence highlighted), a table, and a map. Reports without coordinates have no pin but stay in the table.
-
-## Re-running extraction
+1. **Extract** (`storm/extract.py`): a model (Groq `gpt-oss-120b`) drafts a record per report. `storm/validate.py` then checks it in plain Python: every quote must appear word for word in the report, every number is re-derived from its own quote, and anything unverifiable becomes `{"value": null, "quote": null}`.
+2. **Review** (`storm/review.py`): lists flagged records for a human check; decisions are saved in `approved.json` and, for one-off fixes, `overrides.json` (each with a reason, still validated).
+3. **Ask** (`storm/query.py`): a small model (`gpt-oss-20b`) turns a question into a plan: search, calculate or not-in-the-data. It never does arithmetic.
+4. **Answer** (`storm/answer.py`): Python runs the plan over all records (keyword search, counts, totals, averages, highest, lowest), says how many reports stated the value, and lists report ids with the supporting words.
+5. **Page** (`static/index.html`): question box, answer, sources (click for the full report with the evidence highlighted), table and map.
 
 ```bash
-.venv/bin/python -m storm.extract                      # all 300; cached per report in cache/, resumable
-.venv/bin/python -m storm.extract --ids SD-0001,SD-0007 # just some reports
-.venv/bin/python -m storm.review                       # writes review.md: flagged records not yet approved
-.venv/bin/python -m storm.review --approve SD-0001     # approve a record; it returns only if its values change
-.venv/bin/python -m pytest -q                          # tests
+.venv/bin/python -m storm.extract --workers 1 --rpm 2   # extract what isn't cached (Groq's free tier is ~90 reports a day)
+.venv/bin/python -m storm.review                        # review.md: flagged records not yet approved
+.venv/bin/python -m storm.evaluate                      # writes eval/results.md
+.venv/bin/python -m pytest -q                           # tests
 ```
 
-Model settings live in `.env`: `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING`. With Groq, questions use `GROQ_QUERY_MODEL` (default `openai/gpt-oss-20b`), separate from the extraction model, and each question's plan is cached in `cache/q-*.json`, so asking the same question again costs no request.
-
-## Overrides
-
-None yet.
+Restart the server after changing code, the question prompt or `.env`.
 
 ## Evaluation
 
-`.venv/bin/python -m storm.evaluate` writes `eval/results.md`:
-
-- **Records:** `records.jsonl` scored against 26 hand-checked reports in `eval/gold_records.json` (values read from the report text, not from the model). Per field: correct, wrong, missed, extra. No model calls.
-- **Questions:** each question in `eval/questions.json` has a hand-written plan. The model's plan and the hand-written one run through the same Python code and must give the same answer and reports. One request per new question, none once its plan is cached.
+- 26 hand-checked reports match on every field (they were used to settle the rules, so this is not an accuracy estimate).
+- 30 random reports checked by hand: 28 right as extracted.
+- 16 test questions: 14 give the expected answer; both misses give the right figure but filter to Hail reports, so the report count differs.
 
 ## What doesn't work yet
 
-- To be filled in after the full extraction run and review.
+- The first 152 records were drafted mostly by `gpt-oss-120b`, but a small share came from the fallback model `qwen/qwen3.8-27b` (seen in the Groq usage dashboard) after the main model's daily limit ran out. The drafts didn't record which model wrote which, so we can't say which reports. The other 148 are all `gpt-oss-120b`.
+- One value per field: a tornado with several ratings keeps the peak one, and a report that is both heavy rain and flash flooding gets one event type.
+- Descriptions aren't measurements ("larger than a golf ball" leaves hail size empty).
+- Questions depend on a small model's reading; it can pick the wrong calculation.
 
 ## What I'd do next
 
-1. To be filled in.
-2.
-3.
+1. Allow several event types and tornado ratings per report.
+2. Re-extract the first 152 on the main model and hand-check a larger sample.
+3. Host the app with a box where each visitor enters their own Groq key.

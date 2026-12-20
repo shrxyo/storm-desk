@@ -84,17 +84,15 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 
 ## Known gaps
 
-- The first 152 drafts don't record their model, and some came from the qwen fallback (at least 52 by the 100-a-day cap). Later cache files record it in `_model`.
+- The first 152 drafts don't record their model. Most came from `gpt-oss-120b`, but a small share came from the qwen fallback (`qwen/qwen3.8-27b`), per the user's check of the Groq dashboard on 2026-12-20. Earlier notes said "at least 52" by the 100-a-day cap; that estimate was too high. Which reports is unknown. Later cache files record the model in `_model`.
 - SD-0197's summary ends in a dangling "or.": trimming to 30 words cut it mid-sentence. The user looked at it and said it was fine.
 - SD-0158's wind is 266 mph, a researchers' estimate in the text; the report lists "greater than 210 mph" officially. SD-0119's wind is 60 mph, though a 67 kt gust is also reported. The user accepted both.
 
 ## Remaining work
 
-1. Hand-check about 10 unreviewed reports for a fair accuracy estimate.
-2. README: Groq setup (it still says Gemini), overrides, the mixed-model note, known gaps, three "what I'd do next" lines. `run.sh` also still asks for a Gemini key.
-3. Test from a fresh clone, do a final review of the whole branch, then decide how to merge `build` into `main`.
-4. The user records the 3-minute video.
-5. Deploy the app and put the link in the submission. Visitors enter their own Groq key before using the site; no key on the server. Design not yet agreed.
+1. Final review of the whole branch, then decide how to merge `build` into `main`. (Fresh-clone start was tested on 2026-12-20: one command, 300 records served, friendly message without a key; re-test after the last commit.)
+2. The user records the 3-minute video.
+3. Deploy the app and put the link in the submission. Visitors enter their own Groq key before using the site; no key on the server. Design not yet agreed.
 
 ## Progress log
 
@@ -116,6 +114,7 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 - Applied the user's review of the 13 flagged records: SD-0229 Heavy Rain; SD-0241, SD-0247 event type empty; SD-0265 hail size empty; summaries rewritten for SD-0112 and SD-0241. All approved.
 - Search now matches plurals like "tornadoes", "injuries" and "churches" to their singular.
 - Spot-checked 30 random reports with the user; changes: SD-0294 now $5,000,000 with a 'may have exceeded' summary, SD-0280 Flash Flood. The dollar parser now reads "5 million" without a $ when the quote mentions damage, cost or loss.
+- Rewrote the README for Groq, kept short for interviewers (the user asked for only the most important details), updated PLAN.md to Groq and the `run.sh` first-run message.
 - Count answers now quote the words behind the filter (damage, injuries, rating) instead of the event type.
 - Fixed the planner for "How many injuries ..." (it counted reports instead of summing injuries): prompt rule and example, two new eval questions. Questions: 14 of 16.
 - Fixed a test that let `.env`'s `QUERY_PROVIDER` through and called the real Gemini API.

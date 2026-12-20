@@ -3,10 +3,12 @@
 Prompts given to the coding agent (Claude Code), in order.
 
 ## 1. Kickoff (design)
+
 > read these following files: 1. ASSIGNMENT.pdf 2. storm_reports.csv 3. Storm_Desk_Problem_Statement.docx
 > Use superpowers brainstorming mode to understand the problem to discuss and lay out a plan before we start anything.
 
 ## 2. Design decisions
+
 > a free api key is what i plan to use for this project
 
 > First approach sounds good to me and the key is for Gemini Flash
@@ -16,19 +18,22 @@ Prompts given to the coding agent (Claude Code), in order.
 > yes, add the review step to the design doc. And also would like to point out that theres a limit on how much I can write on my plan. other than that, everything seems good so far.
 
 ## 3. Plan
+
 > for the PLAN.md file, theres no need to be keeping a track of time for every step. what i need is a clean plan laid out for execution. other than that point, everything seems good to me. Build it natively.
 
 ## 4. Build
 
 ## 5. Calibration rulings (after reviewing the first records)
+
 > SD-003: I think closure cannot be assumed as phycial damage. It is mentioned in the report that the road is closed because of blowing snow and low visibility.
 > SD0007: Leave it as high wind. Do not claim it as an event until explicitly mentioned.
 > SD0009: Roads are temporarily closed because of the floods, so its not road damage until the said damage is explained in detail.
 > I will add a groq api key as it has a higher daily limit.
 
 ## 6. Event-type rulings and log review
-> 1. Option B  2. Sure. I think it should be a flash flood
-> I would also like to see the finished validation_log.jsonl before running it on the entire dataset. Because the model seems to miss a few important numbers from the report.
+
+> 1. Option B 2. Sure. I think it should be a flash flood
+>    I would also like to see the finished validation_log.jsonl before running it on the entire dataset. Because the model seems to miss a few important numbers from the report.
 
 ## 7. Damaged field shape
 
@@ -76,11 +81,11 @@ Prompts given to the coding agent (Claude Code), in order.
 
 ## 16. Model for questions
 
-> also, I want to use a different api for query answering. since groq is already being used for extraction, which good models (possibly through ollama or any open source) would you suggest?
+> also, I want to use a different api for query answering. since 120b model is already being used for extraction, which good models (possibly through groq, ollama or any open source) would you suggest?
 
 ## 17. Question model stays; corrections approved
 
-> in that case, lets not move the questions to gemini flash and lets keep it to gpt-oss-20b. on point 2: yes, that should work. on point 1: I will review the md file later.
+> lets not move the questions to gemini flash and lets keep it to gpt-oss-20b. on point 2: yes, that should work. on point 1: I will review the md file later.
 >
 > give me an update on how many reports have been extracted so far.
 
@@ -98,7 +103,7 @@ Prompts given to the coding agent (Claude Code), in order.
 
 ## 19. A wrong answer
 
-> ok,i did not get a correct answer for this prompt: "How many injuries happened due to tornadoes?" why?
+> ok, i did not get a correct answer for this prompt: "How many injuries happened due to tornadoes?" why?
 
 > yes, commit them. Next, I will review the remaining reports on review.md.
 
@@ -120,8 +125,16 @@ Prompts given to the coding agent (Claude Code), in order.
 
 > yeah property damage should be considered as none, but SD-0159 looks fine to me. But can you pick up 10 more random reports for spot check.
 
-> I think the model interpreted "well-above average" heat as excessive heat. which sounds fair. so let it be as it is. property damage should be 5,000,000 and summary should include the "may have exceeded" part. check 10 more docs for spot check
+> the model interpreted "well-above average" heat as excessive heat. which sounds fair. so let it be as it is. property damage should be 5,000,000 and summary should include the "may have exceeded" part. check 10 more docs for spot check
 
 > i think its better to include damage costs in wildfires since these costs come from: firefighting operations, public health impacts from smoke, disrupted infrastructure and local economies, and long-term watershed and environmental rehabilitation. SD-167 seems fine to me. SD-0156 also seems fine. SD-0280 could be both combination of heavy rainfall and flash flooding. including more than one tags for each field could a possible future work. but for now please label it to whatever seems fine.
+
+> yes, commit these changes
+
+## 23. README
+
+> yes. (start on the README and run.sh: Groq setup, overrides, mixed-model note, known gaps, what I would do next)
+
+> I just checked the logs on groq dashboard. most of the extraction was done on the 120b model, but a portion of it was done on qwen/qwen3.8-27b. although its a small percentage. its worth mentioning that in the readme file.
 
 > yes, commit these changes
