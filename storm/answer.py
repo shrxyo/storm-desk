@@ -32,12 +32,18 @@ def _plural(n: int, word: str) -> str:
 
 
 def _tokens(s: str) -> list[str]:
-    out = []
-    for t in re.findall(r"[a-z0-9]+", s.lower()):
-        if len(t) > 3 and t.endswith("s") and not t.endswith("ss"):
-            t = t[:-1]
-        out.append(t)
-    return out
+    return [_stem(t) for t in re.findall(r"[a-z0-9]+", s.lower())]
+
+
+def _stem(t: str) -> str:
+    """Cut a plural to its singular: tornadoes -> tornado, injuries -> injury, churches -> church."""
+    if len(t) <= 3 or not t.endswith("s") or t.endswith("ss"):
+        return t
+    if t.endswith("ies"):
+        return t[:-3] + "y"
+    if (t.endswith("oes") and len(t) > 5) or t.endswith(("ches", "shes", "xes", "sses", "zzes")):  # "shoes" stays shoe
+        return t[:-2]
+    return t[:-1]
 
 
 def match_row(rec: dict, rep: dict) -> dict:

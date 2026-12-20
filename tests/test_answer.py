@@ -121,3 +121,18 @@ def test_count_quotes_show_the_words_behind_each_filter():
     assert quotes(tornado_ratings=["EF3"]) == {"001": "rated EF3"}
     assert quotes(event_types=["Hail"]) == {"002": "Hail"}
     assert quotes(states=["Texas"]) == {"001": "Tornado", "002": "Hail", "003": "Tornado"}  # nothing narrower to quote
+
+
+def test_search_matches_plural_forms_with_es_and_ies():
+    from storm.answer import _tokens
+    for plural, singular in [("tornadoes", "tornado"), ("injuries", "injury"), ("churches", "church"),
+                             ("boxes", "box"), ("classes", "class"), ("storms", "storm"), ("trees", "tree"),
+                             ("damages", "damage"), ("bridges", "bridge")]:
+        assert _tokens(plural) == _tokens(singular), (plural, singular)
+    assert _tokens("glass") == ["glass"] and _tokens("gas") == ["gas"] and _tokens("was") == ["was"]
+
+
+def test_search_for_tornadoes_finds_report_saying_tornado():
+    reps = {k: {**v, "text": "A tornado hit the zoo." if k == "001" else v["text"]} for k, v in REPS.items()}
+    r = run_plan(plan(intent="search", search_terms=["tornadoes"]), RECS, reps)
+    assert [s["id"] for s in r["sources"]] == ["001"]
