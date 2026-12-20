@@ -83,3 +83,15 @@ Prompts given to the coding agent (Claude Code), in order.
 > in that case, lets not move the questions to gemini flash and lets keep it to gpt-oss-20b. on point 2: yes, that should work. on point 1: I will review the md file later.
 >
 > give me an update on how many reports have been extracted so far.
+
+## 18. Finish extraction
+
+> work on the remaining extraction
+
+> whats the update?
+
+> change the query model from gemini flash to gpt oss 20b or 120b (if tokens are left)
+
+> what is left to do now, before committing?
+
+> yes, commit these changes to the build branch

@@ -45,6 +45,7 @@ def test_interpret_uses_query_model_and_caches_repeat_questions(monkeypatch, tmp
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     monkeypatch.setenv("GROQ_MODEL", "extract-model")
     monkeypatch.delenv("GROQ_QUERY_MODEL", raising=False)
+    monkeypatch.delenv("QUERY_PROVIDER", raising=False)  # .env may point questions elsewhere
     monkeypatch.setattr(llm, "CACHE_DIR", tmp_path)
     used = []
 

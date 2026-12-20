@@ -48,7 +48,7 @@ Records:
 - Property damage is the sum of all costs stated.
 
 Working style:
-- Extraction uses `openai/gpt-oss-120b` only, with no fallback model. Page questions stay on `openai/gpt-oss-20b`.
+- Extraction uses `openai/gpt-oss-120b` only, with no fallback model. Page questions use `openai/gpt-oss-20b` on Groq (`QUERY_PROVIDER=groq` in `.env`; Gemini was used briefly on 2026-12-19).
 - Keep the first 152 records as they are, although some came from another model (see Known gaps).
 - `review.md` shows only currently flagged reports that aren't approved.
 - `PLAN.md` has no per-step time estimates.
@@ -58,21 +58,21 @@ Working style:
 
 - Per model, read from Groq's own responses on 2026-12-19: 200,000 tokens a day, 100 requests a day, 8,000 tokens a minute. Extraction hits the **token** cap first (92 reports used nearly all of it), so run 1 worker at 2 a minute.
 - The daily allowance frees up gradually (about 8,300 tokens an hour), not all at once. A run that hits the cap skips those reports without retrying; run the same command again later.
-- Page questions use `openai/gpt-oss-20b` (`GROQ_QUERY_MODEL`), separate from extraction. Plans are cached in `cache/q-*.json`.
+- Page questions use `QUERY_PROVIDER` (now `groq`), separate from extraction; on Groq they use `GROQ_QUERY_MODEL` (`openai/gpt-oss-20b`). Plans are cached in `cache/q-*.json`; the cache key ignores the model, so plans cached from Groq are still reused.
 - Changing the extraction prompt and bumping `PROMPT_VERSION` discards every cached draft, which costs 300 new requests.
 - `cache/` is git-ignored and is the only copy of the raw drafts. Don't delete it.
 - Gemini is still supported (`LLM_PROVIDER=gemini`), but its free tier allowed only about 20 requests a day.
 
-## Status (2026-12-19)
+## Status (2026-12-20)
 
-- Extraction: 246 of 300 records committed. The last 54 wait on Groq's token allowance.
-- Review: 24 reports approved, 9 flagged and waiting.
-- Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions: 13 of 14; the miss (average hail in Texas) gave the same average with a different report count.
+- Extraction: all 300 records are in `records.jsonl`; no failures. The last 54 are not committed yet.
+- Review: 24 reports approved, 13 flagged and waiting.
+- Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions (on all 300 records): 13 of 14; the miss (average hail in Texas) gave the same average with a different report count.
 - App and page work. The report popup has not been click-tested.
 
 ## Open decisions (waiting on the user)
 
-- The 9 flagged records in `review.md`; the user will review them later.
+- The 13 flagged records in `review.md`; the user will review them later.
 
 ## Question model tests (2026-12-19, `eval/questions.json`)
 
@@ -85,12 +85,13 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 ## Known gaps
 
 - The first 152 drafts don't record their model, and some came from the qwen fallback (at least 52 by the 100-a-day cap). Later cache files record it in `_model`.
+- SD-0197's summary ends in a dangling "or.": trimming to 30 words cut it mid-sentence.
 - Search strips only a trailing "s", so "tornadoes" doesn't match "tornado" in the text.
 - SD-0158's wind is 266 mph, a researchers' estimate in the text; the report lists "greater than 210 mph" officially. SD-0119's wind is 60 mph, though a 67 kt gust is also reported. The user accepted both.
 
 ## Remaining work
 
-1. Extract the last 54 reports, then review the flagged records.
+1. Review the flagged records.
 2. Hand-check about 10 unreviewed reports for a fair accuracy estimate.
 3. Fix the "tornadoes" search bug.
 4. README: Groq setup (it still says Gemini), overrides, the mixed-model note, known gaps, three "what I'd do next" lines. `run.sh` also still asks for a Gemini key.
@@ -108,6 +109,12 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 **2026-12-19**
 - Applied the user's review: new validator rules plus overrides for SD-0072, SD-0122 and SD-0165. Later settled 17 empty event types and 4 injury counts the same way.
 - Made extraction single-model, recorded the model per draft, and made it stop retrying at the daily cap.
+- Moved page questions to Gemini for now with a new `QUERY_PROVIDER` setting; extraction stays on Groq. Question evaluation not re-run on Gemini.
 - Extracted 94 more reports (246 total). Added approvals so `review.md` lists only unapproved flags.
+
+**2026-12-20**
+- Extracted the last 54 reports (300 total); the earlier 246 records are unchanged. 97 tests pass.
+- Moved page questions back to `openai/gpt-oss-20b` on Groq. Question evaluation on 300 records: 13 of 14.
+- Fixed a test that let `.env`'s `QUERY_PROVIDER` through and called the real Gemini API.
 
 More detail: `docs/superpowers/specs/` (design), `docs/superpowers/plans/` (build plan), `agent_prompts.md` (every prompt).

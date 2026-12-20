@@ -124,7 +124,8 @@ Question: """
 
 def interpret(question: str, known_states: set[str]) -> QueryPlan:
     raw = llm.call_json(PROMPT + question.strip(), PLAN_SCHEMA,
-                        cache_key=plan_cache_key(question), models=llm.query_models())
+                        cache_key=plan_cache_key(question), models=llm.query_models(),
+                        provider_name=llm.query_provider())
     return clean_plan(raw, known_states)
 
 

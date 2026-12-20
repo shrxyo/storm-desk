@@ -68,6 +68,7 @@ def test_groq_bad_request_raises_without_retry(groq, monkeypatch):
 
 
 def test_query_models_default_to_small_model(monkeypatch):
+    monkeypatch.setenv("QUERY_PROVIDER", "groq")
     monkeypatch.delenv("GROQ_QUERY_MODEL", raising=False)
     monkeypatch.delenv("GROQ_QUERY_FALLBACK_MODELS", raising=False)
     assert llm.query_models() == ["openai/gpt-oss-20b"]
@@ -102,3 +103,34 @@ def test_daily_limit_fails_fast_without_retries(groq, monkeypatch):
     with pytest.raises(llm.LLMError, match="daily limit"):
         llm.call_json("p", {}, models=["m"])
     assert len(groq) == 1
+
+
+def test_query_provider_defaults_to_llm_provider(monkeypatch):
+    monkeypatch.delenv("QUERY_PROVIDER", raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    assert llm.query_provider() == "groq"
+    monkeypatch.setenv("QUERY_PROVIDER", "Gemini")
+    assert llm.query_provider() == "gemini"
+
+
+def test_gemini_query_models(monkeypatch):
+    monkeypatch.setenv("QUERY_PROVIDER", "gemini")
+    monkeypatch.delenv("GEMINI_QUERY_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_QUERY_FALLBACK_MODELS", raising=False)
+    assert llm.query_models() == ["gemini-3.8-flash"]
+    monkeypatch.setenv("GEMINI_QUERY_MODEL", "g-main")
+    monkeypatch.setenv("GEMINI_QUERY_FALLBACK_MODELS", "g-back, g-main")
+    assert llm.query_models() == ["g-main", "g-back"]
+
+
+def test_query_on_gemini_never_calls_groq(groq, monkeypatch):
+    """Extraction stays on Groq while page questions go to Gemini."""
+    monkeypatch.setenv("QUERY_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_QUERY_MODEL", "g-main")
+    monkeypatch.delenv("GEMINI_QUERY_FALLBACK_MODELS", raising=False)
+    monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: pytest.fail("Groq was called"))
+    seen = []
+    monkeypatch.setattr(llm, "_gemini_json", lambda p, s, models=None: seen.append(models) or {"ok": 1})
+    out = llm.call_json("p", {}, cache_key="kq", models=llm.query_models(), provider_name=llm.query_provider())
+    assert out == {"ok": 1} and seen == [["g-main"]]
+    assert llm.cached_model("kq") == "g-main"

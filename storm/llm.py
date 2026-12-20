@@ -1,4 +1,4 @@
-"""Gemini JSON calls with retry and an optional on-disk cache."""
+"""Gemini and Groq JSON calls with retry and an optional on-disk cache."""
 import json
 import os
 import random
@@ -71,11 +71,22 @@ def extraction_models() -> list[str]:
     return _groq_models()[:1]
 
 
+def query_provider() -> str:
+    """Provider for page questions (QUERY_PROVIDER), so they can run on a different
+    service from extraction. Defaults to LLM_PROVIDER."""
+    return os.getenv("QUERY_PROVIDER", "").strip().lower() or provider()
+
+
 def query_models() -> list[str]:
     """Models for turning questions into plans: kept apart from the extraction models so
     questions don't spend the extraction model's daily quota."""
-    main = os.getenv("GROQ_QUERY_MODEL", "").strip() or "openai/gpt-oss-20b"
-    extra = [m.strip() for m in os.getenv("GROQ_QUERY_FALLBACK_MODELS", "").split(",") if m.strip()]
+    if query_provider() == "gemini":
+        main = os.getenv("GEMINI_QUERY_MODEL", "").strip() or "gemini-3.8-flash"
+        extra_env = "GEMINI_QUERY_FALLBACK_MODELS"
+    else:
+        main = os.getenv("GROQ_QUERY_MODEL", "").strip() or "openai/gpt-oss-20b"
+        extra_env = "GROQ_QUERY_FALLBACK_MODELS"
+    extra = [m.strip() for m in os.getenv(extra_env, "").split(",") if m.strip()]
     return [main] + [m for m in extra if m != main]
 
 
@@ -115,18 +126,19 @@ def _groq_json(prompt: str, schema: dict, models: list[str] | None = None) -> di
 
 
 def call_json(prompt: str, schema: dict, cache_key: str | None = None,
-              models: list[str] | None = None) -> dict:
-    """Ask the configured provider (LLM_PROVIDER=gemini|groq) for JSON matching `schema`.
-    Cached at cache/<cache_key>.json when a key is given. `models` overrides the Groq model list."""
+              models: list[str] | None = None, provider_name: str | None = None) -> dict:
+    """Ask a provider (`provider_name`, else LLM_PROVIDER=gemini|groq) for JSON matching `schema`.
+    Cached at cache/<cache_key>.json when a key is given. `models` overrides that provider's model list."""
     cache_file = CACHE_DIR / f"{cache_key}.json" if cache_key else None
     if cache_file and cache_file.exists():
         data = json.loads(cache_file.read_text(encoding="utf-8"))
         data.pop("_model", None)
         return data
-    if provider() == "groq":
+    if (provider_name or provider()) == "groq":
         data, model = _groq_json(prompt, schema, models)
     else:
-        data, model = _gemini_json(prompt, schema), model_name()
+        model = (models or [model_name()])[0]
+        data = _gemini_json(prompt, schema, models)
     if cache_file:
         CACHE_DIR.mkdir(exist_ok=True)
         cache_file.write_text(json.dumps({**data, "_model": model}, ensure_ascii=False), encoding="utf-8")
@@ -139,11 +151,11 @@ def cached_model(cache_key: str) -> str | None:
     return json.loads(f.read_text(encoding="utf-8")).get("_model") if f.exists() else None
 
 
-def _gemini_json(prompt: str, schema: dict) -> dict:
+def _gemini_json(prompt: str, schema: dict, model_list: list[str] | None = None) -> dict:
     from google.genai import errors
     client = _get_client()
     config = _config(schema)
-    names = models()
+    names = model_list or models()
     last = None
     for attempt in range(6):
         model = names[min(attempt // 2, len(names) - 1)]  # two tries per model, then fall back
