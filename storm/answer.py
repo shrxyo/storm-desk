@@ -156,6 +156,19 @@ def _search(plan: QueryPlan, records: dict, reports: dict) -> dict:
     return _result(answer, plan, sources, [match_row(records[r], reports[r]) for r in shown])
 
 
+def _evidence(plan: QueryPlan, rec: dict, text: str) -> str:
+    """The report words behind why this report matched: the most specific filter first."""
+    for d in damaged_items(rec["damaged"]):
+        if d["value"] in plan.damaged:
+            return d["quote"]
+    for f in plan.has:
+        if rec[f]["quote"]:
+            return rec[f]["quote"]
+    if plan.tornado_ratings and rec["tornado_rating"]["quote"]:
+        return rec["tornado_rating"]["quote"]
+    return rec["event_type"]["quote"] or _best_sentence(text, set())
+
+
 def _aggregate(plan: QueryPlan, records: dict, reports: dict) -> dict:
     ids = _filter(plan, records, reports)
     matches = [match_row(records[r], reports[r]) for r in ids]
@@ -163,8 +176,7 @@ def _aggregate(plan: QueryPlan, records: dict, reports: dict) -> dict:
     if not ids:
         return _result(f"No reports match{_paren(desc)}.", plan, [], [])
     if plan.operation == "count":
-        sources = [{"id": r, "quote": records[r]["event_type"]["quote"] or _best_sentence(reports[r]["text"], set())}
-                   for r in ids]
+        sources = [{"id": r, "quote": _evidence(plan, records[r], reports[r]["text"])} for r in ids]
         return _result(f"{_plural(len(ids), 'report')} match{'es' if len(ids) == 1 else ''}{_paren(desc)}.", plan, sources, matches)
 
     field = plan.field

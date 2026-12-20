@@ -95,3 +95,9 @@ Prompts given to the coding agent (Claude Code), in order.
 > what is left to do now, before committing?
 
 > yes, commit these changes to the build branch
+
+## 19. A wrong answer
+
+> ok,i did not get a correct answer for this prompt: "How many injuries happened due to tornadoes?" why?
+
+> yes, commit them. Next, I will review the remaining reports on review.md.

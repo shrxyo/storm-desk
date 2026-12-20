@@ -67,7 +67,7 @@ Working style:
 
 - Extraction: all 300 records are in `records.jsonl`; no failures. The last 54 are not committed yet.
 - Review: 24 reports approved, 13 flagged and waiting.
-- Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions (on all 300 records): 13 of 14; the miss (average hail in Texas) gave the same average with a different report count.
+- Evaluation: the 26 hand-checked reports match fully. They were used to settle the rules, so this is not an accuracy estimate for new reports. Questions (on all 300 records, 2026-12-20): 14 of 16; both misses (biggest hail, average hail in Texas) give the right figure but filter to Hail reports, so the report count differs from the expected one.
 - App and page work. The report popup has not been click-tested.
 
 ## Open decisions (waiting on the user)
@@ -97,6 +97,7 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 4. README: Groq setup (it still says Gemini), overrides, the mixed-model note, known gaps, three "what I'd do next" lines. `run.sh` also still asks for a Gemini key.
 5. Test from a fresh clone, do a final review of the whole branch, then decide how to merge `build` into `main`.
 6. The user records the 3-minute video.
+7. Deploy the app and put the link in the submission. Visitors enter their own Groq key before using the site; no key on the server. Design not yet agreed.
 
 ## Progress log
 
@@ -115,6 +116,8 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 **2026-12-20**
 - Extracted the last 54 reports (300 total); the earlier 246 records are unchanged. 97 tests pass.
 - Moved page questions back to `openai/gpt-oss-20b` on Groq. Question evaluation on 300 records: 13 of 14.
+- Count answers now quote the words behind the filter (damage, injuries, rating) instead of the event type.
+- Fixed the planner for "How many injuries ..." (it counted reports instead of summing injuries): prompt rule and example, two new eval questions. Questions: 14 of 16.
 - Fixed a test that let `.env`'s `QUERY_PROVIDER` through and called the real Gemini API.
 
 More detail: `docs/superpowers/specs/` (design), `docs/superpowers/plans/` (build plan), `agent_prompts.md` (every prompt).

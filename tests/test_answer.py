@@ -96,3 +96,28 @@ def test_search_by_damage_category_skips_null_damaged():
     r = run_plan(plan(intent="search", damaged=["trees"]), recs, REPS)
     assert [m["id"] for m in r["matches"]] == ["004"]
     assert r["matches"][0]["damaged"] == ["trees"]
+
+
+def _rich(rid, event="Tornado", injuries=None, rating=None, damaged=()):
+    r = rec(rid, event)
+    r["injuries"] = _f(injuries, f"{injuries} hurt" if injuries else None)
+    r["tornado_rating"] = _f(rating, f"rated {rating}" if rating else None)
+    r["damaged"] = [{"value": v, "quote": f"{v} were damaged"} for v in damaged] or _f()
+    return r
+
+
+def test_count_quotes_show_the_words_behind_each_filter():
+    recs = {"001": _rich("001", damaged=["homes", "trees"], injuries=3, rating="EF3"),
+            "002": _rich("002", event="Hail", damaged=["homes"]), "003": _rich("003")}
+    reps = {k: {"id": k, "state": "Texas", "county": "Lubbock", "date": "2025-05-01", "lat": 1, "lon": 1,
+                "text": f"Report {k}."} for k in recs}
+
+    def quotes(**kw):
+        r = run_plan(plan(intent="aggregate", operation="count", **kw), recs, reps)
+        return {s["id"]: s["quote"] for s in r["sources"]}
+
+    assert quotes(damaged=["homes"]) == {"001": "homes were damaged", "002": "homes were damaged"}
+    assert quotes(has=["injuries"]) == {"001": "3 hurt"}
+    assert quotes(tornado_ratings=["EF3"]) == {"001": "rated EF3"}
+    assert quotes(event_types=["Hail"]) == {"002": "Hail"}
+    assert quotes(states=["Texas"]) == {"001": "Tornado", "002": "Hail", "003": "Tornado"}  # nothing narrower to quote

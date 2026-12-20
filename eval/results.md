@@ -13,11 +13,14 @@
 | tornado_rating | 26 | 0 | 0 | 0 | 100% |
 | damaged (categories) | 28 | – | 0 | 0 | 100% of records exact |
 
-## Questions: 13 of 14 give the expected answer
+## Questions: 14 of 16 give the expected answer
 
 - PASS: Show me storms that damaged schools
 - PASS: What was the total property damage from tornadoes?
-- PASS: Where was the biggest hail?
+- FAIL: Where was the biggest hail?
+  - expected: Highest hail size: 5.87 inches (SD-0177), out of 23 of 300 matching reports that state it. 277 reports don't state a hail size.
+  - got: Highest hail size: 5.87 inches (SD-0177), out of 22 of 24 matching reports that state it (Hail). 2 reports don't state a hail size.
+  - model plan: {"intent": "aggregate", "search_terms": [], "event_types": ["Hail"], "states": [], "counties": [], "date_from": null, "date_to": null, "damaged": [], "tornado_ratings": [], "has": [], "operation": "max", "field": "hail_size_in", "reason": null}
 - PASS: How much did insurers pay out in claims?
 - PASS: How many tornadoes were reported in Mississippi?
 - PASS: Which storms killed people?
@@ -32,3 +35,5 @@
 - PASS: Which single storm caused the most deaths?
 - PASS: How many storm reports were there in March 2025?
 - PASS: What will the weather be like next week?
+- PASS: How many injuries happened due to tornadoes?
+- PASS: How many people died in Texas?

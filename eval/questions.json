@@ -26,5 +26,9 @@
  {"question": "How many storm reports were there in March 2025?",
   "expect_plan": {"intent": "aggregate", "operation": "count", "date_from": "2025-03-01", "date_to": "2025-03-31"}},
  {"question": "What will the weather be like next week?",
-  "expect_plan": {"intent": "unsupported", "reason": "the reports describe past storms, not forecasts"}}
+  "expect_plan": {"intent": "unsupported", "reason": "the reports describe past storms, not forecasts"}},
+ {"question": "How many injuries happened due to tornadoes?",
+  "expect_plan": {"intent": "aggregate", "operation": "sum", "field": "injuries", "event_types": ["Tornado"]}},
+ {"question": "How many people died in Texas?",
+  "expect_plan": {"intent": "aggregate", "operation": "sum", "field": "deaths", "states": ["Texas"]}}
 ]

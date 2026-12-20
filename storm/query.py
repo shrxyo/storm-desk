@@ -106,6 +106,7 @@ Each report has: id, state, county, date (YYYY-MM-DD), the report text, and extr
 
 intent:
 - "aggregate" for how many / total / average / biggest / smallest / most / least questions. operation is count|sum|avg|max|min; field is the numeric field (omit for count).
+  "How many reports/storms/events" is a count. "How many people / injuries / deaths / dollars" asks for an amount, so it is a sum of that field (injuries, deaths, property_damage_usd), not a count of reports.
 - "search" for show me / find / which / list / describe questions. Put the key topic words in search_terms (e.g. "zoo", "school", "flooding").
 - "unsupported" when the reports cannot answer it: insurance claims or payouts, premiums, forecasts, events outside 2025, population, anything not in the fields or text above. Give a short plain reason.
 
@@ -114,6 +115,7 @@ Filters (use only what the question states): event_types, states (full names), c
 Examples:
 "Show me storms that damaged schools" -> {{"intent":"search","search_terms":["school"],"damaged":["schools"]}}
 "What was the total property damage from tornadoes?" -> {{"intent":"aggregate","operation":"sum","field":"property_damage_usd","event_types":["Tornado"]}}
+"How many injuries happened due to tornadoes?" -> {{"intent":"aggregate","operation":"sum","field":"injuries","event_types":["Tornado"]}}
 "How many hail reports were there in Texas?" -> {{"intent":"aggregate","operation":"count","event_types":["Hail"],"states":["Texas"]}}
 "Where was the biggest hail?" -> {{"intent":"aggregate","operation":"max","field":"hail_size_in"}}
 "Which storms killed people?" -> {{"intent":"search","has":["deaths"]}}
