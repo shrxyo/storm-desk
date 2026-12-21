@@ -85,15 +85,14 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 ## Known gaps
 
 - The first 152 drafts don't record their model. Most came from `gpt-oss-120b`, but a small share came from the qwen fallback (`qwen/qwen3.8-27b`), per the user's check of the Groq dashboard on 2026-12-20. Earlier notes said "at least 52" by the 100-a-day cap; that estimate was too high. Which reports is unknown. Later cache files record the model in `_model`.
+- "Show me storms that damaged schools" returns 7 reports, but no record has damaged=schools: the rest are text matches for "school" (SD-0125 "High School Hill", SD-0127 schools closed). Chosen as the thing that doesn't work yet for the video. Not fixed.
 - SD-0197's summary ends in a dangling "or.": trimming to 30 words cut it mid-sentence. The user looked at it and said it was fine.
 - SD-0158's wind is 266 mph, a researchers' estimate in the text; the report lists "greater than 210 mph" officially. SD-0119's wind is 60 mph, though a 67 kt gust is also reported. The user accepted both.
 
 ## Remaining work
 
-1. Final review of the whole branch, then decide how to merge `build` into `main`. (Fresh-clone start was tested on 2026-12-20: one command, 300 records served, friendly message without a key; re-test after the last commit.)
-2. The user records the 3-minute video.
-3. Optional, parked: deploy the app. The submission email (2026-12-20) asks only for a repo link with a one-command README, `records.jsonl`, `PLAN.md` and the agent prompts, and a 3-minute recording (3 questions, open one answer's sources, show one thing that doesn't work yet). It does not ask for a hosted site. If done: visitors enter their own Groq key, no key on the server; design not agreed.
-4. Put the repo on GitHub for the reviewers (there is no remote yet); check what the repo contains first.
+1. The user records the 3-minute video (3 questions, open one answer's sources, show one thing that doesn't work yet), then replies to the email with the repo link, `records.jsonl`, `PLAN.md` and `agent_prompts.md` (all in the repo).
+2. Optional, parked: deploy the app. The submission email does not ask for a hosted site. If done: visitors enter their own Groq key, no key on the server; design not agreed.
 
 ## Progress log
 
@@ -120,5 +119,6 @@ The user considered moving questions off Groq and decided to keep `gpt-oss-20b`.
 - Count answers now quote the words behind the filter (damage, injuries, rating) instead of the event type.
 - Fixed the planner for "How many injuries ..." (it counted reports instead of summing injuries): prompt rule and example, two new eval questions. Questions: 14 of 16.
 - Fixed a test that let `.env`'s `QUERY_PROVIDER` through and called the real Gemini API.
+- Merged `build` into `main` (fast-forward) and published it as a public repo: https://github.com/shrxyo/storm-desk (remote `origin`, branch `main`). A fresh clone from GitHub starts with `./run.sh`, serves 300 records and passes its tests. Before publishing: no keys in history, `.env` never tracked. The repo includes the assignment PDF and problem statement.
 
 More detail: `docs/superpowers/specs/` (design), `docs/superpowers/plans/` (build plan), `agent_prompts.md` (every prompt).

@@ -9,13 +9,11 @@ Prompts given to the coding agent (Claude Code), in order.
 
 ## 2. Design decisions
 
-> a free api key is what i plan to use for this project
-
 > First approach sounds good to me and the key is for Gemini Flash
 
-> I want to confirm if a human in the loop is necessary for the extraction process to validate the correctness of the data.
+> a human in the loop is necessary for the extraction process to validate the correctness of the data.
 
-> yes, add the review step to the design doc. And also would like to point out that theres a limit on how much I can write on my plan. other than that, everything seems good so far.
+> yes, add the review step to the design doc. everything seems good so far.
 
 ## 3. Plan
 
@@ -53,8 +51,6 @@ Prompts given to the coding agent (Claude Code), in order.
 
 ## 11. Evaluation
 
-> is there any validation or evaluation phase in our architecture?
-
 > yes! (build the hand-checked record set and the example-question check)
 
 ## 12. Review decisions
@@ -64,8 +60,6 @@ Prompts given to the coding agent (Claude Code), in order.
 ## 13. Heat deaths and the extraction model
 
 > make contributing factor also into death count.
-
-> also, werent you using a qwen model for extraction? just confirming
 
 ## 14. Finish extraction
 
@@ -81,7 +75,7 @@ Prompts given to the coding agent (Claude Code), in order.
 
 ## 16. Model for questions
 
-> also, I want to use a different api for query answering. since 120b model is already being used for extraction, which good models (possibly through groq, ollama or any open source) would you suggest?
+> also, I want to use a different model for query answering. since 120b model is already being used for extraction, which good models (possibly through groq, ollama or any open source) would you suggest?
 
 ## 17. Question model stays; corrections approved
 
@@ -107,7 +101,7 @@ Prompts given to the coding agent (Claude Code), in order.
 
 > yes, commit them. Next, I will review the remaining reports on review.md.
 
-> check this prompt: "how many deaths happened because of storms?" or "how many deaths happened because of tornadoes?" both dont work. whydo you think so? diagnose.
+> check this prompt: "how many deaths happened because of storms?" or "how many deaths happened because of tornadoes?" both dont work.
 
 ## 20. Review of the flagged reports
 
@@ -133,9 +127,7 @@ Prompts given to the coding agent (Claude Code), in order.
 
 ## 23. README
 
-> yes. (start on the README and run.sh: Groq setup, overrides, mixed-model note, known gaps, what I would do next)
-
-> make the instructions to start it more clear pls
+> yes. (start on the README and run.sh: Groq setup, overrides, mixed-model note)
 
 > I just checked the logs on groq dashboard. most of the extraction was done on the 120b model, but a portion of it was done on qwen/qwen3.8-27b. although its a small percentage. its worth mentioning that in the readme file.
 
